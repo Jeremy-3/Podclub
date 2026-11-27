@@ -1,104 +1,73 @@
 # PodClub Frontend
 
-**PodClub** is a social platform for people interested in music and podcasts. The front-end is built using ReactJS, enabling users to create and join group channels, share messages, and interact with others who have similar interests.
+PodClub is a React web app for finding people to share music, podcasts, and conversations with.
 
-## Table of Contents
+## Contents
 
-- [Project Overview](#project-overview)
-- [Features](#features)
-- [Technologies Used](#technologies-used)
-- [Getting Started](#getting-started)
-- [Scripts](#scripts)
-- [Folder Structure](#folder-structure)
-- [Contributing](#contributing)
-- [License](#license)
+- [Overview](#overview)
+- [Getting started](#getting-started)
+- [Available scripts](#available-scripts)
+- [Backend API](#backend-api)
+- [Project structure](#project-structure)
+- [Documentation](#documentation)
 
----
+## Overview
 
-## Project Overview
+The app includes public pages, account forms, a member studio, and an admin dashboard. The homepage features sample episodes and a podcast player that stays available while navigating between routes.
 
-This repository contains the front-end code for **PodClub**. The main purpose of this app is to allow users to create group channels related to music and podcasts, send messages, share images, and join in discussions. Admins can manage channels and oversee user activity.
+The frontend is being prepared for the PodClub FastAPI backend. Login and registration use the FastAPI auth service. The member and admin dashboards still use legacy channel/admin endpoints, so those workflows are not yet fully connected to the current backend API.
 
-## Features
+## Getting started
 
-### User Features
+### Requirements
 
-- **Authentication**: Users can register and log in.
-- **Channel Management**: Users can create, update, and delete group channels (up to 5 per user).
-- **Messaging**: Send, edit, and delete messages within group chats.
-- **Replies and Images**: Reply to messages in threads and share images.
-- **Join Channels**: Users can join channels upon invitation and report offensive users.
+- Node.js and npm
+- The PodClub backend if you want to test API-dependent flows
 
-### Admin Features
+### Install and run
 
-- **Manage Users**: View all channels, ban reported users, and unban previously banned users.
+```bash
+npm install
+npm run dev
+```
 
-## Technologies Used
+Open the local URL printed by Vite (usually `http://localhost:5173`).
 
-- **Frontend**: ReactJS, JavaScript (ES6+)
-- **Styling**: CSS Modules
-- **Routing**: React Router
-- **Package Manager**: npm
+## Available scripts
 
-## Getting Started
-
-To get a local copy of the project up and running, follow these steps.
-
-### Prerequisites
-
-- **Node.js** and **npm** installed on your machine.
-
-### Installation
-
-1. Install dependencies with `npm install`.
-2. Start the Vite development server with `npm run dev`.
-3. Open the local URL printed by Vite (usually http://localhost:5173).
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the Vite development server |
+| `npm run lint` | Run ESLint |
+| `npm run build` | Create the production build in `dist/` |
+| `npm run preview` | Preview the production build locally |
 
 ## Backend API
 
-The frontend API client is in `src/api`. It targets the local FastAPI backend at
-`http://localhost:8000` through the Vite `/api` proxy by default. Start the API
-with `uvicorn main:app --reload` from the backend repository.
+The shared request client and resource services are in [`src/api/`](./src/api/). By default, frontend requests use the `/api` path and Vite proxies them to `http://localhost:8000`.
 
-Copy `.env.example` to `.env.local` to override the API settings. For a deployed
-backend, set `VITE_API_BASE_URL` to its base URL (and configure the backend CORS
-origins to allow the frontend).
+Copy [`.env.example`](./.env.example) to `.env.local` to override the API settings:
 
-Auth requests follow the FastAPI contract: login sends URL-encoded credentials,
-registration sends JSON, and protected requests attach the saved bearer token.
-Service modules return the backend response envelope; resource values are in
-`response.data`.
+- `VITE_API_BASE_URL` sets the API path or base URL used by the frontend.
+- `VITE_API_PROXY_TARGET` sets the backend target for the local Vite proxy.
 
-The login and registration pages use this FastAPI contract. The dashboard pages
-still contain the older channel-based requests and need a separate UI migration
-before those workflows can use the current PodClub endpoints.
+Login sends URL-encoded credentials; registration sends JSON. Authenticated requests from the shared client attach the saved bearer token. See the [UI guide](./UI_README.md) for notes about the dashboards' remaining legacy requests.
 
-## Folder Structure
+## Project structure
 
 ```text
 src/
-├── api/                 # FastAPI client and resource-specific service calls
+├── api/                 # API client and resource services
 ├── assets/              # Images, audio, and video
 ├── components/
-│   └── layout/          # Shared navigation and footer
+│   ├── layout/          # Shared navigation and footer
+│   └── player/          # Persistent podcast player
+├── data/                # Sample episode metadata
 ├── pages/               # Route-level screens
 ├── App.jsx              # Routes and shared page layout
 └── main.jsx             # React entry point
 ```
 
-## Contributing
+## Documentation
 
-Contributions are welcome! To contribute:
-
-1. Fork the project.
-
-2. Create your feature branch:
-   ```bash
-   git checkout -b feature/AmazingFeature
-3. Commit the changes:
-   ```bash
-     Commit your changes (git commit -m 'first version').
-
-# License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
+- [UI features and update guide](./UI_README.md)
