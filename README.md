@@ -50,45 +50,40 @@ To get a local copy of the project up and running, follow these steps.
 
 ### Installation
 
-1. **Clone the repository**:
+1. Install dependencies with `npm install`.
+2. Start the Vite development server with `npm run dev`.
+3. Open the local URL printed by Vite (usually http://localhost:5173).
 
-   ```bash
-   git clone https://github.com/Jeremy-3/Podclub.git
+## Backend API
 
-   ```
-   ```bash
-   git clone git@github.com:Jeremy-3/Podclub.git
+The frontend API client is in `src/api`. It targets the local FastAPI backend at
+`http://localhost:8000` through the Vite `/api` proxy by default. Start the API
+with `uvicorn main:app --reload` from the backend repository.
 
-   ```
-   ```bash
-   cd PodClub-frontend
+Copy `.env.example` to `.env.local` to override the API settings. For a deployed
+backend, set `VITE_API_BASE_URL` to its base URL (and configure the backend CORS
+origins to allow the frontend).
 
-   ```
+Auth requests follow the FastAPI contract: login sends URL-encoded credentials,
+registration sends JSON, and protected requests attach the saved bearer token.
+Service modules return the backend response envelope; resource values are in
+`response.data`.
 
-2. Install dependencies:
+The login and registration pages use this FastAPI contract. The dashboard pages
+still contain the older channel-based requests and need a separate UI migration
+before those workflows can use the current PodClub endpoints.
 
-3. npm install
+## Folder Structure
 
-4. Start the development server:
-
-    npm start
-
-    This command runs the app in development mode. Open http://localhost:3000 to view it in the browser.
-
-5. Folder Structure
-  ```plaintext
- PodClub-frontend/
- ├── public/                  # Static assets
- ├── src/
- │   ├── components/          # Reusable components
- │   ├── pages/               # Main page components
- │   ├── services/            # API calls and services
- │   ├── assets/              # For support files
- │   ├── App.js               # Main app component
- │   └── index.js             # Main entry point
- ├── .gitignore
- ├── package.json
- └── README.md
+```text
+src/
+├── api/                 # FastAPI client and resource-specific service calls
+├── assets/              # Images, audio, and video
+├── components/
+│   └── layout/          # Shared navigation and footer
+├── pages/               # Route-level screens
+├── App.jsx              # Routes and shared page layout
+└── main.jsx             # React entry point
 ```
 
 ## Contributing
