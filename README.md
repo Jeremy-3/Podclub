@@ -1,109 +1,75 @@
 # PodClub Frontend
 
-**PodClub** is a social platform for people interested in music and podcasts. The front-end is built using ReactJS, enabling users to create and join group channels, share messages, and interact with others who have similar interests.
+PodClub is a React web app for finding people to share music, podcasts, and conversations with.
 
-## Table of Contents
+## Contents
 
-- [Project Overview](#project-overview)
-- [Features](#features)
-- [Technologies Used](#technologies-used)
-- [Getting Started](#getting-started)
-- [Scripts](#scripts)
-- [Folder Structure](#folder-structure)
-- [Contributing](#contributing)
-- [License](#license)
+- [Overview](#overview)
+- [Getting started](#getting-started)
+- [Available scripts](#available-scripts)
+- [Backend API](#backend-api)
+- [Project structure](#project-structure)
+- [Documentation](#documentation)
 
----
+## Overview
 
-## Project Overview
+The app includes public pages, account forms, a member studio, and an admin dashboard. The homepage features sample episodes and a podcast player that stays available while navigating between routes.
 
-This repository contains the front-end code for **PodClub**. The main purpose of this app is to allow users to create group channels related to music and podcasts, send messages, share images, and join in discussions. Admins can manage channels and oversee user activity.
+The frontend connects to the PodClub FastAPI backend for authentication, PodClub and message workflows, invitations, and admin data. Sample homepage audio remains bundled with the frontend.
 
-## Features
+## Getting started
 
-### User Features
+### Requirements
 
-- **Authentication**: Users can register and log in.
-- **Channel Management**: Users can create, update, and delete group channels (up to 5 per user).
-- **Messaging**: Send, edit, and delete messages within group chats.
-- **Replies and Images**: Reply to messages in threads and share images.
-- **Join Channels**: Users can join channels upon invitation and report offensive users.
+- Node.js and npm
+- The PodClub backend if you want to test API-dependent flows
 
-### Admin Features
+### Install and run
 
-- **Manage Users**: View all channels, ban reported users, and unban previously banned users.
-
-## Technologies Used
-
-- **Frontend**: ReactJS, JavaScript (ES6+)
-- **Styling**: CSS Modules
-- **Routing**: React Router
-- **Package Manager**: npm
-
-## Getting Started
-
-To get a local copy of the project up and running, follow these steps.
-
-### Prerequisites
-
-- **Node.js** and **npm** installed on your machine.
-
-### Installation
-
-1. **Clone the repository**:
-
-   ```bash
-   git clone https://github.com/Jeremy-3/Podclub.git
-
-   ```
-   ```bash
-   git clone git@github.com:Jeremy-3/Podclub.git
-
-   ```
-   ```bash
-   cd PodClub-frontend
-
-   ```
-
-2. Install dependencies:
-
-3. npm install
-
-4. Start the development server:
-
-    npm start
-
-    This command runs the app in development mode. Open http://localhost:3000 to view it in the browser.
-
-5. Folder Structure
-  ```plaintext
- PodClub-frontend/
- ├── public/                  # Static assets
- ├── src/
- │   ├── components/          # Reusable components
- │   ├── pages/               # Main page components
- │   ├── services/            # API calls and services
- │   ├── assets/              # For support files
- │   ├── App.js               # Main app component
- │   └── index.js             # Main entry point
- ├── .gitignore
- ├── package.json
- └── README.md
+```bash
+npm install
+npm run dev
 ```
 
-## Contributing
+Open the local URL printed by Vite (usually `http://localhost:5173`).
 
-Contributions are welcome! To contribute:
+## Available scripts
 
-1. Fork the project.
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the Vite development server |
+| `npm run lint` | Run ESLint |
+| `npm run build` | Create the production build in `dist/` |
+| `npm run preview` | Preview the production build locally |
 
-2. Create your feature branch:
-   ```bash
-   git checkout -b feature/AmazingFeature
-3. Commit the changes:
-   ```bash
-     Commit your changes (git commit -m 'first version').
+## Backend API
 
-# License
+The shared request client and resource services are in [`src/api/`](./src/api/). By default, frontend requests use the `/api` path and Vite proxies them to `http://localhost:8000`.
 
-This project is licensed under the MIT License - see the LICENSE file for details.
+Copy [`.env.example`](./.env.example) to `.env.local` to override the API settings:
+
+- `VITE_API_BASE_URL` sets the API path or base URL used by the frontend.
+- `VITE_API_PROXY_TARGET` sets the backend target for the local Vite proxy.
+
+Login sends URL-encoded credentials; registration sends JSON. Authenticated requests from the shared client attach the saved bearer token. API responses use the backend's `data` envelope. The member dashboard uses `/podclubs`, `/messages`, and `/invites`; the admin dashboard uses `/admin/stats`, `/users`, `/reports`, and `/podclubs`.
+
+Podcast, episode, member-management, and signed-upload service modules are available in `src/api`, but they do not yet have corresponding management screens.
+
+## Project structure
+
+```text
+src/
+├── api/                 # API client and resource services
+├── assets/              # Images, audio, and video
+├── components/
+│   ├── layout/          # Shared navigation and footer
+│   └── player/          # Persistent podcast player
+├── data/                # Sample episode metadata
+├── pages/               # Route-level screens
+├── App.jsx              # Routes and shared page layout
+└── main.jsx             # React entry point
+```
+
+## Documentation
+
+- [UI features and update guide](./UI_README.md)
