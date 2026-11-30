@@ -9,53 +9,51 @@ import {
   FaUsers,
 } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
-
-async function readResponse(response) {
-  const data = await response.json();
-  if (!response.ok) {
-    throw new Error(data.message || data.msg || "The request could not be completed.");
-  }
-  return data;
-}
+import { createInvite } from "../api/invites";
+import {
+  createMessage,
+  deleteMessage,
+  listMessages,
+  updateMessage,
+} from "../api/messages";
+import {
+  createPodClub,
+  deletePodClub,
+  listPodClubs,
+  updatePodClub,
+} from "../api/podclubs";
 
 function UserDashboard() {
-  const [channels, setChannels] = useState([]);
+  const [clubs, setClubs] = useState([]);
   const [messages, setMessages] = useState([]);
-  const [currentChannel, setCurrentChannel] = useState(null);
-  const [newChannelName, setNewChannelName] = useState("");
-  const [channelDescription, setChannelDescription] = useState("");
+  const [currentClub, setCurrentClub] = useState(null);
+  const [newClubName, setNewClubName] = useState("");
+  const [clubDescription, setClubDescription] = useState("");
   const [newMessageContent, setNewMessageContent] = useState("");
   const [editingMessageId, setEditingMessageId] = useState(null);
   const [editedMessageContent, setEditedMessageContent] = useState("");
-  const [editingChannelId, setEditingChannelId] = useState(null);
-  const [editingChannelDescription, setEditingChannelDescription] = useState("");
+  const [editingClubUid, setEditingClubUid] = useState(null);
+  const [editingClubDescription, setEditingClubDescription] = useState("");
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteLink, setInviteLink] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const navigate = useNavigate();
-  const isChannelOwner =
-    currentChannel?.owner_id != null &&
-    String(currentChannel.owner_id) === String(localStorage.getItem("user_id"));
+  const userId = localStorage.getItem("user_id");
+  const isClubOwner = currentClub?.my_role === "club_owner";
+  const canInvite = isClubOwner || currentClub?.my_role === "club_moderator";
 
-  const loadChannels = async () => {
-    const response = await fetch("/api/user/channels", {
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem("access_token")}`,
-      },
-    });
-    const data = await readResponse(response);
-    setChannels(data.channels || []);
+  const selectClub = (club) => {
+    setCurrentClub(club);
+    setInviteLink("");
+    setInviteEmail("");
+    setError("");
+    setNotice("");
   };
 
-  const loadMessages = async (channelId) => {
-    const response = await fetch(`/api/messages/${channelId}`, {
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem("access_token")}`,
-      },
-    });
-    const data = await readResponse(response);
-    setMessages(data.messages || []);
+  const loadClubs = async () => {
+    const response = await listPodClubs({ mine: true, limit: 100 });
+    setClubs(response.data || []);
   };
 
   useEffect(() => {
@@ -64,139 +62,107 @@ function UserDashboard() {
       return;
     }
 
-    loadChannels().catch((requestError) => {
-      setError(requestError.message || "Failed to load your channels.");
+    loadClubs().catch((requestError) => {
+      setError(requestError.message || "Failed to load your PodClubs.");
     });
   }, [navigate]);
 
   useEffect(() => {
-    if (!currentChannel) {
+    let active = true;
+    if (!currentClub) {
       setMessages([]);
-      return;
+      return () => {
+        active = false;
+      };
     }
 
-    loadMessages(currentChannel.id).catch((requestError) => {
-      setError(requestError.message || "Failed to load messages.");
-    });
-  }, [currentChannel]);
+    setMessages([]);
+    listMessages(currentClub.id, { limit: 100 })
+      .then((response) => {
+        if (active) setMessages(response.data || []);
+      })
+      .catch((requestError) => {
+        if (active) setError(requestError.message || "Failed to load messages.");
+      });
 
-  const handleCreateChannel = async (event) => {
+    return () => {
+      active = false;
+    };
+  }, [currentClub]);
+
+  const handleCreateClub = async (event) => {
     event.preventDefault();
     setError("");
     setNotice("");
 
-    if (!newChannelName.trim() || !channelDescription.trim()) {
-      setError("A channel name and description are both needed.");
+    if (!newClubName.trim() || !clubDescription.trim()) {
+      setError("A PodClub name and description are both needed.");
       return;
     }
 
     try {
-      const response = await fetch("/api/channels", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${localStorage.getItem("access_token")}`,
-        },
-        body: JSON.stringify({
-          name: newChannelName.trim(),
-          description: channelDescription.trim(),
-          owner_id: localStorage.getItem("user_id"),
-        }),
+      const response = await createPodClub({
+        name: newClubName.trim(),
+        description: clubDescription.trim(),
       });
-      const data = await readResponse(response);
-      if (data.channel) {
-        setChannels((current) => [...current, data.channel]);
-      } else {
-        await loadChannels();
-      }
-      setNewChannelName("");
-      setChannelDescription("");
-      setNotice("Your new channel is ready.");
+      setClubs((current) => [response.data, ...current]);
+      selectClub(response.data);
+      setNewClubName("");
+      setClubDescription("");
+      setNotice("Your new PodClub is ready.");
     } catch (requestError) {
-      setError(requestError.message || "Failed to create your channel.");
+      setError(requestError.message || "Failed to create your PodClub.");
     }
   };
 
-  const handleUpdateChannelDescription = async (event) => {
+  const handleUpdateClubDescription = async (event) => {
     event.preventDefault();
-    if (!editingChannelDescription.trim()) {
+    if (!editingClubDescription.trim()) {
       setError("Description cannot be empty.");
       return;
     }
 
     try {
-      const response = await fetch(
-        `/api/channels/${editingChannelId}/update_description`,
-        {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("access_token")}`,
-          },
-          body: JSON.stringify({
-            description: editingChannelDescription.trim(),
-          }),
-        }
-      );
-      await readResponse(response);
-      setChannels((current) =>
-        current.map((channel) =>
-          channel.id === editingChannelId
-            ? { ...channel, description: editingChannelDescription.trim() }
-            : channel
+      const response = await updatePodClub(editingClubUid, {
+        description: editingClubDescription.trim(),
+      });
+      setClubs((current) =>
+        current.map((club) =>
+          club.uid === editingClubUid ? response.data : club
         )
       );
-      setEditingChannelId(null);
-      setEditingChannelDescription("");
+      if (currentClub?.uid === editingClubUid) setCurrentClub(response.data);
+      setEditingClubUid(null);
+      setEditingClubDescription("");
       setError("");
-      setNotice("Channel details updated.");
+      setNotice("PodClub details updated.");
     } catch (requestError) {
-      setError(requestError.message || "Failed to update the channel.");
+      setError(requestError.message || "Failed to update the PodClub.");
     }
   };
 
-  const handleDeleteChannel = async (channelId) => {
+  const handleDeleteClub = async (club) => {
     setError("");
     try {
-      const response = await fetch(`/api/channels/${channelId}/delete`, {
-        method: "DELETE",
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("access_token")}`,
-        },
-      });
-      await readResponse(response);
-      setChannels((current) =>
-        current.filter((channel) => channel.id !== channelId)
-      );
-      if (currentChannel?.id === channelId) setCurrentChannel(null);
-      setNotice("Channel deleted.");
+      await deletePodClub(club.uid);
+      setClubs((current) => current.filter((item) => item.uid !== club.uid));
+      if (currentClub?.uid === club.uid) setCurrentClub(null);
+      setNotice("PodClub deleted.");
     } catch (requestError) {
-      setError(requestError.message || "Failed to delete the channel.");
+      setError(requestError.message || "Failed to delete the PodClub.");
     }
   };
 
   const handleSendMessage = async (event) => {
     event.preventDefault();
-    if (!newMessageContent.trim() || !currentChannel) return;
+    if (!newMessageContent.trim() || !currentClub) return;
 
     try {
-      const response = await fetch(`/api/messages/${currentChannel.id}`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${localStorage.getItem("access_token")}`,
-        },
-        body: JSON.stringify({
-          content: newMessageContent.trim(),
-          sender_id: localStorage.getItem("user_id"),
-        }),
+      const response = await createMessage({
+        podclub_id: currentClub.id,
+        body: newMessageContent.trim(),
       });
-      const data = await readResponse(response);
-      if (data.message) {
-        setMessages((current) => [...current, data.message]);
-      } else {
-        await loadMessages(currentChannel.id);
-      }
+      setMessages((current) => [...current, response.data]);
       setNewMessageContent("");
       setError("");
     } catch (requestError) {
@@ -212,22 +178,13 @@ function UserDashboard() {
     }
 
     try {
-      const response = await fetch(
-        `/api/messages/${editingMessageId}/update`,
-        {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("access_token")}`,
-          },
-          body: JSON.stringify({ content: editedMessageContent.trim() }),
-        }
-      );
-      await readResponse(response);
+      const response = await updateMessage(editingMessageId, {
+        body: editedMessageContent.trim(),
+      });
       setMessages((current) =>
         current.map((message) =>
-          message.id === editingMessageId
-            ? { ...message, content: editedMessageContent.trim() }
+          message.uid === editingMessageId
+            ? response.data
             : message
         )
       );
@@ -239,17 +196,11 @@ function UserDashboard() {
     }
   };
 
-  const handleDeleteMessage = async (messageId) => {
+  const handleDeleteMessage = async (messageUid) => {
     try {
-      const response = await fetch(`/api/messages/${messageId}/delete`, {
-        method: "DELETE",
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("access_token")}`,
-        },
-      });
-      await readResponse(response);
+      await deleteMessage(messageUid);
       setMessages((current) =>
-        current.filter((message) => message.id !== messageId)
+        current.filter((message) => message.uid !== messageUid)
       );
     } catch (requestError) {
       setError(requestError.message || "Failed to delete the message.");
@@ -258,27 +209,19 @@ function UserDashboard() {
 
   const handleInviteUser = async (event) => {
     event.preventDefault();
-    if (!currentChannel || !inviteEmail.trim()) return;
+    if (!currentClub || !inviteEmail.trim()) return;
 
     try {
-      const response = await fetch(
-        `/api/channels/${currentChannel.id}/invite`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("access_token")}`,
-          },
-          body: JSON.stringify({ email: inviteEmail.trim() }),
-        }
-      );
-      const data = await readResponse(response);
-      setInviteLink(data.invite_link || "");
+      const response = await createInvite({
+        podclub_id: currentClub.id,
+        email: inviteEmail.trim(),
+      });
+      setInviteLink(`${window.location.origin}/invite/${response.data.token}`);
       setInviteEmail("");
-      setNotice(data.message || data.msg || "Invite sent.");
+      setNotice("Invite created. Copy the link to share it.");
       setError("");
     } catch (requestError) {
-      setError(requestError.message || "Failed to send the invite.");
+      setError(requestError.message || "Failed to create the invitation.");
     }
   };
 
@@ -310,7 +253,7 @@ function UserDashboard() {
             <p className="text-xs font-semibold uppercase tracking-wider text-ink-soft">
               Your clubs
             </p>
-            <p className="mt-1 font-display text-2xl font-bold">{channels.length}</p>
+            <p className="mt-1 font-display text-2xl font-bold">{clubs.length}</p>
           </div>
           <div className="rounded-2xl border border-line bg-cream px-4 py-3">
             <p className="text-xs font-semibold uppercase tracking-wider text-ink-soft">
@@ -350,26 +293,26 @@ function UserDashboard() {
             </span>
           </div>
 
-          <form onSubmit={handleCreateChannel} className="mt-6 space-y-3">
-            <label htmlFor="channel-name" className="sr-only">
+          <form onSubmit={handleCreateClub} className="mt-6 space-y-3">
+            <label htmlFor="club-name" className="sr-only">
               PodClub name
             </label>
             <input
-              id="channel-name"
+              id="club-name"
               type="text"
-              value={newChannelName}
-              onChange={(event) => setNewChannelName(event.target.value)}
+              value={newClubName}
+              onChange={(event) => setNewClubName(event.target.value)}
               placeholder="Give your club a name"
               className="field-control"
               required
             />
-            <label htmlFor="channel-description" className="sr-only">
-              Channel description
+            <label htmlFor="club-description" className="sr-only">
+              PodClub description
             </label>
             <textarea
-              id="channel-description"
-              value={channelDescription}
-              onChange={(event) => setChannelDescription(event.target.value)}
+              id="club-description"
+              value={clubDescription}
+              onChange={(event) => setClubDescription(event.target.value)}
               placeholder="What will you talk about?"
               className="field-control min-h-24 resize-y"
               rows={3}
@@ -382,12 +325,12 @@ function UserDashboard() {
 
           <div className="my-6 border-t border-line" />
           <div className="space-y-2">
-            {channels.length ? (
-              channels.map((channel) => {
-                const selected = currentChannel?.id === channel.id;
+            {clubs.length ? (
+              clubs.map((club) => {
+                const selected = currentClub?.uid === club.uid;
                 return (
                   <article
-                    key={channel.id}
+                    key={club.uid}
                     className={`rounded-2xl border p-4 transition ${
                       selected
                         ? "border-tangerine bg-tangerine/10"
@@ -397,14 +340,14 @@ function UserDashboard() {
                     <div className="flex items-start justify-between gap-3">
                       <button
                         type="button"
-                        onClick={() => setCurrentChannel(channel)}
+                        onClick={() => selectClub(club)}
                         className="min-w-0 flex-1 text-left"
                       >
                         <span className="block truncate font-semibold">
-                          {channel.name}
+                          {club.name}
                         </span>
                         <span className="mt-1 line-clamp-2 block text-sm leading-5 text-ink-soft">
-                          {channel.description || "A place for good conversation."}
+                          {club.description || "A place for good conversation."}
                         </span>
                       </button>
                       <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-olive" />
@@ -412,30 +355,34 @@ function UserDashboard() {
                     <div className="mt-4 flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => setCurrentChannel(channel)}
+                        onClick={() => selectClub(club)}
                         className="rounded-full bg-cream px-3 py-1.5 text-xs font-bold text-plum transition hover:bg-tangerine hover:text-cinematic-carbon"
                       >
                         Open chat
                       </button>
-                      <button
-                        type="button"
-                        aria-label={`Edit ${channel.name}`}
-                        onClick={() => {
-                          setEditingChannelId(channel.id);
-                          setEditingChannelDescription(channel.description || "");
-                        }}
-                        className="grid h-8 w-8 place-items-center rounded-full text-ink-soft transition hover:bg-cream hover:text-plum"
-                      >
-                        <FaEdit aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={`Delete ${channel.name}`}
-                        onClick={() => handleDeleteChannel(channel.id)}
-                        className="grid h-8 w-8 place-items-center rounded-full text-ink-soft transition hover:bg-tangerine/10 hover:text-tangerine"
-                      >
-                        <FaTrash aria-hidden="true" />
-                      </button>
+                      {club.my_role === "club_owner" && (
+                        <>
+                          <button
+                            type="button"
+                            aria-label={`Edit ${club.name}`}
+                            onClick={() => {
+                              setEditingClubUid(club.uid);
+                              setEditingClubDescription(club.description || "");
+                            }}
+                            className="grid h-8 w-8 place-items-center rounded-full text-ink-soft transition hover:bg-cream hover:text-plum"
+                          >
+                            <FaEdit aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`Delete ${club.name}`}
+                            onClick={() => handleDeleteClub(club)}
+                            className="grid h-8 w-8 place-items-center rounded-full text-ink-soft transition hover:bg-tangerine/10 hover:text-tangerine"
+                          >
+                            <FaTrash aria-hidden="true" />
+                          </button>
+                        </>
+                      )}
                     </div>
                   </article>
                 );
@@ -451,22 +398,22 @@ function UserDashboard() {
             )}
           </div>
 
-          {editingChannelId && (
+          {editingClubUid && (
             <form
-              onSubmit={handleUpdateChannelDescription}
+              onSubmit={handleUpdateClubDescription}
               className="mt-5 rounded-2xl border border-line bg-paper p-4"
             >
               <label
-                htmlFor="edit-channel-description"
+                htmlFor="edit-club-description"
                 className="mb-2 block text-sm font-semibold"
               >
                 Update description
               </label>
               <textarea
-                id="edit-channel-description"
-                value={editingChannelDescription}
+                id="edit-club-description"
+                value={editingClubDescription}
                 onChange={(event) =>
-                  setEditingChannelDescription(event.target.value)
+                  setEditingClubDescription(event.target.value)
                 }
                 className="field-control min-h-20 resize-y"
                 rows={3}
@@ -478,7 +425,7 @@ function UserDashboard() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setEditingChannelId(null)}
+                  onClick={() => setEditingClubUid(null)}
                   className="btn-secondary !px-4 !py-2 text-sm"
                 >
                   Cancel
@@ -489,45 +436,51 @@ function UserDashboard() {
         </aside>
 
         <section className="surface-card flex min-h-[620px] flex-col overflow-hidden">
-          {currentChannel ? (
+          {currentClub ? (
             <>
               <header className="flex flex-col gap-5 border-b border-line px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-7">
                 <div className="min-w-0">
                   <p className="eyebrow">Now in the room</p>
                   <h2 className="mt-1 truncate font-display text-2xl font-bold">
-                    {currentChannel.name}
+                    {currentClub.name}
                   </h2>
                   <p className="mt-1 truncate text-sm text-ink-soft">
-                    {currentChannel.description || "Make yourself at home."}
+                    {currentClub.description || "Make yourself at home."}
                   </p>
                   <span className="mt-3 inline-flex rounded-full bg-tangerine/15 px-3 py-1 text-[11px] font-bold text-tangerine">
-                    {isChannelOwner ? "You: Owner" : "Club member"}
+                    {isClubOwner
+                      ? "You: Owner"
+                      : currentClub.my_role === "club_moderator"
+                        ? "Club moderator"
+                        : "Club member"}
                   </span>
                 </div>
-                <form
-                  onSubmit={handleInviteUser}
-                  className="flex w-full gap-2 sm:max-w-sm"
-                >
-                  <label htmlFor="invite-email" className="sr-only">
-                    Invite someone by email
-                  </label>
-                  <input
-                    id="invite-email"
-                    type="email"
-                    placeholder="Invite by email"
-                    value={inviteEmail}
-                    onChange={(event) => setInviteEmail(event.target.value)}
-                    required
-                    className="field-control !py-2.5"
-                  />
-                  <button
-                    type="submit"
-                    aria-label="Send invitation"
-                    className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-tangerine text-cinematic-carbon transition hover:bg-tangerine-dark"
-                  >
-                    <FaArrowRight aria-hidden="true" />
-                  </button>
-                </form>
+                        {canInvite && (
+                          <form
+                            onSubmit={handleInviteUser}
+                            className="flex w-full gap-2 sm:max-w-sm"
+                          >
+                            <label htmlFor="invite-email" className="sr-only">
+                              Invite someone by email
+                            </label>
+                            <input
+                              id="invite-email"
+                              type="email"
+                              placeholder="Invite by email"
+                              value={inviteEmail}
+                              onChange={(event) => setInviteEmail(event.target.value)}
+                              required
+                              className="field-control !py-2.5"
+                            />
+                            <button
+                              type="submit"
+                              aria-label="Create invitation"
+                              className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-tangerine text-cinematic-carbon transition hover:bg-tangerine-dark"
+                            >
+                              <FaArrowRight aria-hidden="true" />
+                            </button>
+                          </form>
+                        )}
               </header>
 
               {inviteLink && (
@@ -546,14 +499,19 @@ function UserDashboard() {
               <div className="flex-1 space-y-4 overflow-y-auto bg-paper px-5 py-6 sm:px-7">
                 {messages.length ? (
                   messages.map((message) => {
-                    const messageDate = new Date(message.timestamp);
+                    const messageDate = new Date(message.created_at);
                     return (
                       <article
-                        key={message.id}
+                        key={message.uid}
                         className="max-w-2xl rounded-2xl border border-line bg-cream p-4 shadow-sm"
                       >
+                        <p className="mb-2 text-xs font-semibold text-plum">
+                          {message.sender?.username || "PodClub member"}
+                        </p>
                         <p className="whitespace-pre-wrap break-words leading-6">
-                          {message.content}
+                          {message.is_deleted
+                            ? "This message was deleted."
+                            : message.body}
                         </p>
                         <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
                           <time className="text-xs text-ink-soft">
@@ -561,27 +519,35 @@ function UserDashboard() {
                               ? "Just now"
                               : messageDate.toLocaleString()}
                           </time>
-                          <div className="flex items-center gap-3">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setEditingMessageId(message.id);
-                                setEditedMessageContent(message.content);
-                              }}
-                              className="text-xs font-bold text-plum hover:text-tangerine"
-                            >
-                              Edit
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteMessage(message.id)}
-                              className="text-xs font-bold text-tangerine hover:text-white"
-                            >
-                              Delete
-                            </button>
-                          </div>
+                              {!message.is_deleted && (
+                                <div className="flex items-center gap-3">
+                                  {message.sender_id === Number(userId) && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingMessageId(message.uid);
+                                    setEditedMessageContent(message.body || "");
+                                  }}
+                                  className="text-xs font-bold text-plum hover:text-tangerine"
+                                >
+                                  Edit
+                                </button>
+                              )}
+                              {(message.sender_id === Number(userId) ||
+                                isClubOwner ||
+                                currentClub.my_role === "club_moderator") && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteMessage(message.uid)}
+                                  className="text-xs font-bold text-tangerine hover:text-white"
+                                >
+                                  Delete
+                                </button>
+                              )}
+                            </div>
+                          )}
                         </div>
-                        {editingMessageId === message.id && (
+                        {editingMessageId === message.uid && (
                           <form
                             onSubmit={handleUpdateMessage}
                             className="mt-4 space-y-3"

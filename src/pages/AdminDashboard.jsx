@@ -1,89 +1,103 @@
 import { useEffect, useState } from "react";
 import {
   FaBroadcastTower,
-  FaCheck,
   FaFlag,
   FaShieldAlt,
   FaUsers,
 } from "react-icons/fa";
-
-async function requestJson(url, options = {}) {
-  const response = await fetch(url, options);
-  const data = await response.json();
-  if (!response.ok) {
-    throw new Error(data.message || data.msg || "The request could not be completed.");
-  }
-  return data;
-}
+import { getAdminStats } from "../api/admin";
+import { listPodClubs } from "../api/podclubs";
+import { listReports, updateReport } from "../api/reports";
+import { banUser, listUsers, unbanUser } from "../api/users";
 
 function AdminDashboard() {
+  const [stats, setStats] = useState(null);
   const [users, setUsers] = useState([]);
   const [reports, setReports] = useState([]);
-  const [channels, setChannels] = useState([]);
+  const [clubs, setClubs] = useState([]);
   const [error, setError] = useState("");
-  const token = localStorage.getItem("access_token");
+  const [loading, setLoading] = useState(true);
+  const [updatingUid, setUpdatingUid] = useState(null);
 
   useEffect(() => {
-    if (!token) {
+    if (!localStorage.getItem("access_token")) {
       setError("Sign in with an administrator account to open the control booth.");
+      setLoading(false);
       return;
     }
 
-    const headers = {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
+    let active = true;
+    const loadDashboard = async () => {
+      setLoading(true);
+      const results = await Promise.allSettled([
+        getAdminStats(),
+        listUsers({ page: 1, limit: 100 }),
+        listReports({ page: 1, limit: 100, status: "pending" }),
+        listPodClubs({ page: 1, limit: 100 }),
+      ]);
+      if (!active) return;
+
+      const failures = [];
+      const [statsResult, usersResult, reportsResult, clubsResult] = results;
+      if (statsResult.status === "fulfilled") {
+        setStats(statsResult.value.data);
+      } else {
+        failures.push(`Statistics: ${statsResult.reason.message}`);
+      }
+      if (usersResult.status === "fulfilled") {
+        setUsers(usersResult.value.data || []);
+      } else {
+        failures.push(`Users: ${usersResult.reason.message}`);
+      }
+      if (reportsResult.status === "fulfilled") {
+        setReports(reportsResult.value.data || []);
+      } else {
+        failures.push(`Reports: ${reportsResult.reason.message}`);
+      }
+      if (clubsResult.status === "fulfilled") {
+        setClubs(clubsResult.value.data || []);
+      } else {
+        failures.push(`PodClubs: ${clubsResult.reason.message}`);
+      }
+      setError(failures.join(" "));
+      setLoading(false);
     };
 
-    const loadSection = (url, update, section) =>
-      requestJson(url, { headers })
-        .then(update)
-        .catch((requestError) => {
-          setError((current) =>
-            current
-              ? `${current} ${section}: ${requestError.message}`
-              : `${section}: ${requestError.message}`
-          );
-        });
+    loadDashboard();
+    return () => {
+      active = false;
+    };
+  }, []);
 
+  const setBanStatus = async (user) => {
     setError("");
-    loadSection("/api/admin/users", (data) => setUsers(data.users || []), "Users");
-    loadSection(
-      "/api/admin/reports",
-      (data) => setReports(data.reports || []),
-      "Reports"
-    );
-    loadSection(
-      "/api/admin/channels",
-      (data) => setChannels(data.channels || []),
-      "Channels"
-    );
-  }, [token]);
-
-  const setBanStatus = async (userId, isBanned) => {
-    const action = isBanned ? "unban" : "ban";
+    setUpdatingUid(user.uid);
     try {
-      await requestJson(`/api/admin/${action}/${userId}`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-      });
+      const response = user.banned_at
+        ? await unbanUser(user.uid)
+        : await banUser(user.uid);
       setUsers((current) =>
-        current.map((user) =>
-          user.id === userId ? { ...user, is_banned: !isBanned } : user
-        )
+        current.map((item) => (item.uid === user.uid ? response.data : item))
       );
-      setReports((current) =>
-        current.map((report) =>
-          report.reported_user_id === userId
-            ? { ...report, user_banned: !isBanned }
-            : report
-        )
-      );
-      setError("");
     } catch (requestError) {
-      setError(requestError.message || `Could not ${action} this user.`);
+      setError(requestError.message || "Could not update this account.");
+    } finally {
+      setUpdatingUid(null);
+    }
+  };
+
+  const markReportReviewed = async (report) => {
+    setError("");
+    setUpdatingUid(report.uid);
+    try {
+      const response = await updateReport(report.uid, { status: "reviewed" });
+      setReports((current) =>
+        current.map((item) => (item.uid === report.uid ? response.data : item))
+      );
+    } catch (requestError) {
+      setError(requestError.message || "Could not update this report.");
+    } finally {
+      setUpdatingUid(null);
     }
   };
 
@@ -91,19 +105,19 @@ function AdminDashboard() {
     {
       icon: FaUsers,
       label: "Community members",
-      value: users.length,
+      value: stats?.users_total ?? 0,
       tone: "bg-[#f7e5d8] text-tangerine",
     },
     {
       icon: FaFlag,
       label: "Reports to review",
-      value: reports.length,
+      value: stats?.reports_pending ?? 0,
       tone: "bg-[#eee5ed] text-plum",
     },
     {
       icon: FaBroadcastTower,
-      label: "Channels",
-      value: channels.length,
+      label: "PodClubs",
+      value: stats?.podclubs_total ?? 0,
       tone: "bg-[#e9ebdf] text-olive",
     },
   ];
@@ -148,159 +162,167 @@ function AdminDashboard() {
         ))}
       </section>
 
-      <div className="mt-8 grid gap-6">
-        <section className="surface-card overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-5 sm:px-7">
-            <div>
-              <p className="eyebrow">People</p>
-              <h2 className="mt-1 font-display text-2xl font-bold">Members</h2>
+      {loading ? (
+        <p role="status" className="py-12 text-center text-ink-soft">
+          Loading the community overview...
+        </p>
+      ) : (
+        <div className="mt-8 grid gap-6">
+          <section className="surface-card overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-5 sm:px-7">
+              <div>
+                <p className="eyebrow">People</p>
+                <h2 className="mt-1 font-display text-2xl font-bold">Members</h2>
+              </div>
+              <span className="rounded-full bg-paper px-3 py-1 text-xs font-semibold text-ink-soft">
+                {stats?.users_total ?? users.length} total
+              </span>
             </div>
-            <span className="rounded-full bg-paper px-3 py-1 text-xs font-semibold text-ink-soft">
-              {users.length} total
-            </span>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-sm">
-              <thead className="bg-paper text-xs uppercase tracking-wider text-ink-soft">
-                <tr>
-                  <th scope="col" className="px-5 py-3 font-semibold sm:px-7">Member</th>
-                  <th scope="col" className="px-5 py-3 font-semibold">Email</th>
-                  <th scope="col" className="px-5 py-3 font-semibold">Status</th>
-                  <th scope="col" className="px-5 py-3 font-semibold">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {users.length ? (
-                  users.map((user) => (
-                    <tr key={user.id} className="transition hover:bg-paper/70">
-                      <td className="px-5 py-4 font-semibold sm:px-7">{user.name}</td>
-                      <td className="px-5 py-4 text-ink-soft">{user.email}</td>
-                      <td className="px-5 py-4">
-                        <span
-                          className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                            user.is_banned
-                              ? "bg-[#fbe9e3] text-[#8d351f]"
-                              : "bg-[#edf0e7] text-[#465437]"
-                          }`}
-                        >
-                          {user.is_banned ? "Banned" : "Active"}
-                        </span>
-                      </td>
-                      <td className="px-5 py-4">
-                        <button
-                          type="button"
-                          onClick={() => setBanStatus(user.id, user.is_banned)}
-                          className={`rounded-full px-4 py-2 text-xs font-bold transition ${
-                            user.is_banned
-                              ? "border border-line bg-cream text-olive hover:bg-[#edf0e7]"
-                              : "border border-[#e8b3a5] bg-[#fbe9e3] text-[#8d351f] hover:bg-[#f5ddd4]"
-                          }`}
-                        >
-                          {user.is_banned ? "Restore access" : "Suspend"}
-                        </button>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[640px] text-left text-sm">
+                <thead className="bg-paper text-xs uppercase tracking-wider text-ink-soft">
+                  <tr>
+                    <th scope="col" className="px-5 py-3 font-semibold sm:px-7">Member</th>
+                    <th scope="col" className="px-5 py-3 font-semibold">Email</th>
+                    <th scope="col" className="px-5 py-3 font-semibold">Status</th>
+                    <th scope="col" className="px-5 py-3 font-semibold">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {users.length ? (
+                    users.map((user) => (
+                      <tr key={user.uid} className="transition hover:bg-paper/70">
+                        <td className="px-5 py-4 font-semibold sm:px-7">{user.username}</td>
+                        <td className="px-5 py-4 text-ink-soft">{user.email}</td>
+                        <td className="px-5 py-4">
+                          <span
+                            className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                              user.banned_at
+                                ? "bg-[#fbe9e3] text-[#8d351f]"
+                                : "bg-[#edf0e7] text-[#465437]"
+                            }`}
+                          >
+                            {user.banned_at ? "Banned" : "Active"}
+                          </span>
+                        </td>
+                        <td className="px-5 py-4">
+                          <button
+                            type="button"
+                            onClick={() => setBanStatus(user)}
+                            disabled={updatingUid === user.uid}
+                            className={`rounded-full px-4 py-2 text-xs font-bold transition disabled:opacity-50 ${
+                              user.banned_at
+                                ? "border border-line bg-cream text-olive hover:bg-[#edf0e7]"
+                                : "border border-[#e8b3a5] bg-[#fbe9e3] text-[#8d351f] hover:bg-[#f5ddd4]"
+                            }`}
+                          >
+                            {updatingUid === user.uid
+                              ? "Saving..."
+                              : user.banned_at
+                                ? "Restore access"
+                                : "Suspend"}
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan={4} className="px-5 py-10 text-center text-sm text-ink-soft">
+                        No members to show.
                       </td>
                     </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <div className="grid items-start gap-6 lg:grid-cols-2">
+            <section className="surface-card overflow-hidden">
+              <div className="border-b border-line px-5 py-5 sm:px-6">
+                <p className="eyebrow">Community care</p>
+                <h2 className="mt-1 font-display text-2xl font-bold">Reports</h2>
+              </div>
+              <div className="divide-y divide-line">
+                {reports.length ? (
+                  reports.map((report) => (
+                    <article key={report.uid} className="p-5 sm:p-6">
+                      <div className="flex items-start justify-between gap-4">
+                        <div>
+                          <p className="text-xs font-semibold uppercase tracking-wider text-ink-soft">
+                            {report.reported_user?.username || "Reported content"}
+                          </p>
+                          <p className="mt-1 font-semibold">
+                            {report.podclub?.name || "Platform report"}
+                          </p>
+                        </div>
+                        <span className="rounded-full bg-[#f7e5d8] px-3 py-1 text-xs font-bold capitalize text-tangerine">
+                          {report.status}
+                        </span>
+                      </div>
+                      <p className="mt-4 rounded-xl bg-paper p-4 text-sm leading-6 text-ink-soft">
+                        {report.reason}
+                      </p>
+                      <div className="mt-4 flex items-center justify-between gap-3">
+                        <p className="text-xs text-ink-soft">
+                          Reported by {report.reporter?.username || "a member"}
+                        </p>
+                        {report.status === "pending" && (
+                          <button
+                            type="button"
+                            onClick={() => markReportReviewed(report)}
+                            disabled={updatingUid === report.uid}
+                            className="inline-flex items-center gap-2 rounded-full border border-line bg-cream px-4 py-2 text-xs font-bold text-plum transition hover:border-plum disabled:opacity-50"
+                          >
+                            {updatingUid === report.uid ? "Saving..." : "Mark reviewed"}
+                          </button>
+                        )}
+                      </div>
+                    </article>
                   ))
                 ) : (
-                  <tr>
-                    <td colSpan={4} className="px-5 py-10 text-center text-sm text-ink-soft">
-                      No members to show yet.
-                    </td>
-                  </tr>
+                  <p className="px-5 py-10 text-center text-sm text-ink-soft">
+                    No pending reports.
+                  </p>
                 )}
-              </tbody>
-            </table>
+              </div>
+            </section>
+
+            <section className="surface-card overflow-hidden">
+              <div className="border-b border-line px-5 py-5 sm:px-6">
+                <p className="eyebrow">Where people gather</p>
+                <h2 className="mt-1 font-display text-2xl font-bold">PodClubs</h2>
+              </div>
+              <div className="divide-y divide-line">
+                {clubs.length ? (
+                  clubs.map((club) => (
+                    <article key={club.uid} className="p-5 transition hover:bg-paper/60 sm:p-6">
+                      <div className="flex items-start gap-3">
+                        <span className="mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#eee5ed] text-plum">
+                          <FaBroadcastTower aria-hidden="true" />
+                        </span>
+                        <div className="min-w-0">
+                          <h3 className="truncate font-semibold">{club.name}</h3>
+                          <p className="mt-1 text-xs text-ink-soft">
+                            Hosted by {club.owner?.username || "Unknown"} · {club.member_count} members
+                          </p>
+                          <p className="mt-3 text-sm leading-6 text-ink-soft">
+                            {club.description || "No description yet."}
+                          </p>
+                        </div>
+                      </div>
+                    </article>
+                  ))
+                ) : (
+                  <p className="px-5 py-10 text-center text-sm text-ink-soft">
+                    No PodClubs to show.
+                  </p>
+                )}
+              </div>
+            </section>
           </div>
-        </section>
-
-        <div className="grid items-start gap-6 lg:grid-cols-2">
-          <section className="surface-card overflow-hidden">
-            <div className="border-b border-line px-5 py-5 sm:px-6">
-              <p className="eyebrow">Community care</p>
-              <h2 className="mt-1 font-display text-2xl font-bold">Reports</h2>
-            </div>
-            <div className="divide-y divide-line">
-              {reports.length ? (
-                reports.map((report) => (
-                  <article key={report.id} className="p-5 sm:p-6">
-                    <div className="flex items-start justify-between gap-4">
-                      <div>
-                        <p className="text-xs font-semibold uppercase tracking-wider text-ink-soft">
-                          Reported member
-                        </p>
-                        <p className="mt-1 font-semibold">
-                          {report.reported_user_id}
-                        </p>
-                      </div>
-                      <span className="rounded-full bg-[#f7e5d8] px-3 py-1 text-xs font-bold text-tangerine">
-                        Needs review
-                      </span>
-                    </div>
-                    <p className="mt-4 rounded-xl bg-paper p-4 text-sm leading-6 text-ink-soft">
-                      {report.reason}
-                    </p>
-                    <div className="mt-4 flex items-center justify-between gap-3">
-                      <p className="text-xs text-ink-soft">
-                        Reported by {report.reporter_id}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setBanStatus(
-                            report.reported_user_id,
-                            Boolean(report.user_banned)
-                          )
-                        }
-                        className="inline-flex items-center gap-2 rounded-full border border-line bg-cream px-4 py-2 text-xs font-bold text-plum transition hover:border-plum"
-                      >
-                        <FaCheck aria-hidden="true" />
-                        {report.user_banned ? "Restore access" : "Take action"}
-                      </button>
-                    </div>
-                  </article>
-                ))
-              ) : (
-                <p className="px-5 py-10 text-center text-sm text-ink-soft">
-                  No reports to review.
-                </p>
-              )}
-            </div>
-          </section>
-
-          <section className="surface-card overflow-hidden">
-            <div className="border-b border-line px-5 py-5 sm:px-6">
-              <p className="eyebrow">Where people gather</p>
-              <h2 className="mt-1 font-display text-2xl font-bold">Channels</h2>
-            </div>
-            <div className="divide-y divide-line">
-              {channels.length ? (
-                channels.map((channel) => (
-                  <article key={channel.id} className="p-5 transition hover:bg-paper/60 sm:p-6">
-                    <div className="flex items-start gap-3">
-                      <span className="mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#eee5ed] text-plum">
-                        <FaBroadcastTower aria-hidden="true" />
-                      </span>
-                      <div className="min-w-0">
-                        <h3 className="truncate font-semibold">{channel.name}</h3>
-                        <p className="mt-1 text-xs text-ink-soft">
-                          Hosted by {channel.owner_id}
-                        </p>
-                        <p className="mt-3 text-sm leading-6 text-ink-soft">
-                          {channel.description || "No description yet."}
-                        </p>
-                      </div>
-                    </div>
-                  </article>
-                ))
-              ) : (
-                <p className="px-5 py-10 text-center text-sm text-ink-soft">
-                  No channels to show yet.
-                </p>
-              )}
-            </div>
-          </section>
         </div>
-      </div>
+      )}
     </div>
   );
 }

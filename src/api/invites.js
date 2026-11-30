@@ -1,5 +1,18 @@
 import { apiRequest } from "./client";
 
+export function previewInvite(token) {
+  return apiRequest(`/invites/preview/${encodeURIComponent(token)}`, {
+    auth: false,
+  });
+}
+
+export function acceptInvite(token) {
+  return apiRequest("/invites/accept", {
+    method: "POST",
+    body: { token },
+  });
+}
+
 export function listInvites(podclubId, { page = 1, limit = 10 } = {}) {
   return apiRequest("/invites", {
     query: { podclub_id: podclubId, page, limit },

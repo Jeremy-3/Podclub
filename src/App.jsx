@@ -9,6 +9,7 @@ import Navbar from './components/layout/Navbar';
 import Footer from './components/layout/Footer';
 import About from './pages/About';
 import AdminDashboard from './pages/AdminDashboard';
+import Invite from './pages/Invite';
 import PersistentAudioPlayer from './components/player/PersistentAudioPlayer';
 import { AudioPlayerProvider } from './components/player/AudioPlayerProvider';
 import { useAudioPlayer } from './components/player/audioPlayerStore';
@@ -27,6 +28,7 @@ function AppLayout() {
           <Route path="/about" element={<About />} />
           <Route path="/userdashboard" element={<UserDashboard />} />
           <Route path="/admindashboard" element={<AdminDashboard />} />
+          <Route path="/invite/:token" element={<Invite />} />
         </Routes>
       </main>
       <Footer />
