@@ -15,7 +15,7 @@ PodClub is a React web app for finding people to share music, podcasts, and conv
 
 The app includes public pages, account forms, a member studio, and an admin dashboard. The homepage features sample episodes and a podcast player that stays available while navigating between routes.
 
-The frontend is being prepared for the PodClub FastAPI backend. Login and registration use the FastAPI auth service. The member and admin dashboards still use legacy channel/admin endpoints, so those workflows are not yet fully connected to the current backend API.
+The frontend connects to the PodClub FastAPI backend for authentication, PodClub and message workflows, invitations, and admin data. Sample homepage audio remains bundled with the frontend.
 
 ## Getting started
 
@@ -51,7 +51,9 @@ Copy [`.env.example`](./.env.example) to `.env.local` to override the API settin
 - `VITE_API_BASE_URL` sets the API path or base URL used by the frontend.
 - `VITE_API_PROXY_TARGET` sets the backend target for the local Vite proxy.
 
-Login sends URL-encoded credentials; registration sends JSON. Authenticated requests from the shared client attach the saved bearer token. See the [UI guide](./UI_README.md) for notes about the dashboards' remaining legacy requests.
+Login sends URL-encoded credentials; registration sends JSON. Authenticated requests from the shared client attach the saved bearer token. API responses use the backend's `data` envelope. The member dashboard uses `/podclubs`, `/messages`, and `/invites`; the admin dashboard uses `/admin/stats`, `/users`, `/reports`, and `/podclubs`.
+
+Podcast, episode, member-management, and signed-upload service modules are available in `src/api`, but they do not yet have corresponding management screens.
 
 ## Project structure
 

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { FaArrowRight, FaEye, FaEyeSlash, FaHeadphones } from "react-icons/fa";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { getCurrentUser, login as loginUser } from "../api/auth";
 
 function Login() {
@@ -10,6 +10,7 @@ function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -18,6 +19,7 @@ function Login() {
 
     try {
       const { access_token: accessToken } = await loginUser(email.trim(), password);
+      if (!accessToken) throw new Error("The API did not return an access token.");
       localStorage.setItem("access_token", accessToken);
 
       let profile;
@@ -25,15 +27,23 @@ function Login() {
         profile = await getCurrentUser();
       } catch (requestError) {
         localStorage.removeItem("access_token");
+        localStorage.removeItem("user_id");
         throw requestError;
       }
 
       const user = profile.data?.user;
       if (user?.id) localStorage.setItem("user_id", user.id);
+      const requestedPath = searchParams.get("next");
+      const safeNextPath =
+        requestedPath?.startsWith("/") && !requestedPath.startsWith("//")
+          ? requestedPath
+          : null;
       navigate(
-        profile.data?.role === "admin" || profile.data?.role === "super_admin"
-          ? "/admindashboard"
-          : "/userdashboard"
+        safeNextPath ||
+          (profile.data?.role === "admin" || profile.data?.role === "super_admin"
+            ? "/admindashboard"
+            : "/userdashboard"),
+        { replace: true }
       );
     } catch (requestError) {
       setError(requestError.message || "We couldn't sign you in. Please try again.");
@@ -138,7 +148,10 @@ function Login() {
 
         <p className="mt-7 text-center text-sm text-ink-soft">
           New to the club?{" "}
-          <Link to="/register" className="font-bold text-plum hover:text-tangerine">
+          <Link
+            to={`/register${searchParams.has("next") ? `?next=${encodeURIComponent(searchParams.get("next"))}` : ""}`}
+            className="font-bold text-plum hover:text-tangerine"
+          >
             Make yourself at home
           </Link>
         </p>

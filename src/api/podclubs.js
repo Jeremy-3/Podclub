@@ -1,7 +1,13 @@
 import { apiRequest } from "./client";
 
-export function listPodClubs({ page = 1, limit = 10 } = {}) {
-  return apiRequest("/podclubs", { query: { page, limit } });
+export function listPodClubs({
+  page = 1,
+  limit = 10,
+  mine,
+  search,
+  sort,
+} = {}) {
+  return apiRequest("/podclubs", { query: { page, limit, mine, search, sort } });
 }
 
 export function getPodClub(uid) {

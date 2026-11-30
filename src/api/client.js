@@ -5,13 +5,13 @@ const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "/api").replace(
 
 export async function apiRequest(
   path,
-  { body, headers = {}, query, ...options } = {}
+  { auth = true, body, headers = {}, query, ...options } = {}
 ) {
   const token = localStorage.getItem("access_token");
   const requestHeaders = { Accept: "application/json", ...headers };
   const requestOptions = { ...options, headers: requestHeaders };
 
-  if (token && !requestHeaders.Authorization) {
+  if (auth && token && !requestHeaders.Authorization) {
     requestHeaders.Authorization = `Bearer ${token}`;
   }
 

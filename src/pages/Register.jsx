@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { FaArrowRight, FaHeadphones } from "react-icons/fa";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { register as registerUser } from "../api/auth";
 
 function Register() {
@@ -10,6 +10,9 @@ function Register() {
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [searchParams] = useSearchParams();
+  const nextPath = searchParams.get("next");
+  const loginPath = `/login${nextPath ? `?next=${encodeURIComponent(nextPath)}` : ""}`;
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -82,7 +85,7 @@ function Register() {
             className="mb-6 rounded-xl border border-[#b8c2a1] bg-[#edf0e7] px-4 py-3 text-sm text-[#465437]"
           >
             {successMessage}{" "}
-            <Link to="/login" className="font-bold underline">
+            <Link to={loginPath} className="font-bold underline">
               Log in
             </Link>
           </div>
@@ -149,7 +152,7 @@ function Register() {
 
         <p className="mt-7 text-center text-sm text-ink-soft">
           Already a member?{" "}
-          <Link to="/login" className="font-bold text-plum hover:text-tangerine">
+          <Link to={loginPath} className="font-bold text-plum hover:text-tangerine">
             Sign in
           </Link>
         </p>

@@ -9,8 +9,9 @@ This guide describes the current interface and where to make common UI changes. 
 | Home | [`src/pages/Home.jsx`](./src/pages/Home.jsx) | Hero video, sample episode cards, and links into PodClub |
 | About | [`src/pages/About.jsx`](./src/pages/About.jsx) | Product story and community values |
 | Login and registration | [`src/pages/Login.jsx`](./src/pages/Login.jsx), [`src/pages/Register.jsx`](./src/pages/Register.jsx) | Account forms and API feedback |
-| Member studio | [`src/pages/UserDashboard.jsx`](./src/pages/UserDashboard.jsx) | Club/channel list, chat, invitations, and owner/member status |
-| Admin dashboard | [`src/pages/AdminDashboard.jsx`](./src/pages/AdminDashboard.jsx) | Community counts, members, reports, and channels |
+| Member studio | [`src/pages/UserDashboard.jsx`](./src/pages/UserDashboard.jsx) | PodClub list, chat, invitations, and owner/member status |
+| Admin dashboard | [`src/pages/AdminDashboard.jsx`](./src/pages/AdminDashboard.jsx) | Community counts, members, reports, and PodClubs |
+| Invitation | [`src/pages/Invite.jsx`](./src/pages/Invite.jsx) | Public invitation preview and authenticated acceptance |
 | Shared navigation/footer | [`src/components/layout/`](./src/components/layout/) | Site-wide navigation and footer |
 | Persistent player | [`src/components/player/`](./src/components/player/) | Playback state and floating player controls |
 
@@ -20,7 +21,9 @@ This guide describes the current interface and where to make common UI changes. 
 - The member studio uses a scoped charcoal-and-orange theme; its styles are isolated by the `.club-workspace` class.
 - The homepage video is framed and tinted to fit the cinematic charcoal, espresso, and copper palette. Its autoplay respects reduced-motion and data-saving preferences; users can also start or pause it manually.
 - Three sample episodes can be played from the homepage. The shared player supports play/pause, previous/next, seeking, and stop, and remains available across route changes.
-- The member studio presents channel-based backend data as PodClubs, with chat and owner/member labels.
+- The member studio loads a user's PodClubs and messages from FastAPI, and supports club creation, owner edits/deletion, message edits/deletion, and invitation links according to the user's club role.
+- Invitation links preview without authentication; accepting an invitation requires sign-in.
+- The admin dashboard loads FastAPI statistics, users, pending reports, and PodClubs, and uses backend user-ban and report-review actions.
 - Forms and controls include labels, status/error messages, and responsive layouts.
 
 ## Where to make updates
@@ -45,9 +48,9 @@ Edit the screen in `src/pages/`. Shared navigation and footer changes belong in 
 
 ### Add or update backend-driven UI
 
-For new FastAPI-backed UI, use the shared client and resource modules in `src/api/` rather than duplicating request setup. Keep API response handling and visible error states consistent with the existing screens.
+For new FastAPI-backed UI, use the shared client and resource modules in `src/api/` rather than duplicating request setup. Endpoints return a response envelope; list and detail content is in `response.data`. Keep visible loading and error states consistent with the existing screens.
 
-The member and admin dashboards still call legacy channel/admin endpoints directly. They have not yet been migrated to the current PodClub API services; treat that as a separate backend-integration change rather than assuming the new service modules already power those screens.
+The member and admin dashboards now call the current PodClub API services. Podcast, episode, member-management, and signed-upload services exist but do not yet have corresponding management screens. Keep the bundled homepage sample audio separate from API-managed podcast content unless intentionally replacing that experience.
 
 ## Suggested update workflow
 
