@@ -33,6 +33,10 @@ npm run dev
 
 Open the local URL printed by Vite (usually `http://localhost:5173`).
 
+### Vercel deployment
+
+The included `vercel.json` rewrites direct route requests to the React app entry point, so refreshing routes such as `/about` and `/userdashboard` works on Vercel.
+
 ## Available scripts
 
 | Command | Purpose |
