@@ -35,7 +35,7 @@ Open the local URL printed by Vite (usually `http://localhost:5173`).
 
 ### Vercel deployment
 
-The included `vercel.json` rewrites direct route requests to the React app entry point, so refreshing routes such as `/about` and `/userdashboard` works on Vercel.
+The included `vercel.json` proxies `/api/*` requests to the FastAPI service on Render, then rewrites frontend routes to the React app entry point. This keeps API requests such as login out of the SPA fallback and allows direct refreshes on routes such as `/about` and `/userdashboard`.
 
 ## Available scripts
 
