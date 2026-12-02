@@ -45,7 +45,7 @@ function AppLayout() {
             <Route
               path="/admin/*"
               element={
-                <RequirePermission perm="admin.stats">
+                <RequirePermission perm="users.view_all">
                   <AdminConsole />
                 </RequirePermission>
               }

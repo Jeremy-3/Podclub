@@ -209,7 +209,7 @@ export default function ClubSettings() {
         <section className="mt-7 border-t border-line pt-6">
           <h4 className="font-display text-xl font-bold text-[#9b3828]">Delete PodClub</h4>
           <p className="mt-2 text-sm text-ink-soft">
-            Permanently remove this club and its content.
+            Memberships, invites, bans, and messages are deleted. Podcasts and reports are retained but detached from this PodClub.
           </p>
           <Button
             className="mt-4"
@@ -232,8 +232,9 @@ export default function ClubSettings() {
       >
         {confirmAction === "delete" ? (
           <p>
-            This permanently deletes the club, its members, messages, podcasts,
-            and episodes. This action cannot be undone.
+            This permanently deletes the PodClub, its memberships, invites, bans,
+            and messages. Podcasts and their episodes, plus reports, are retained
+            but no longer linked to this PodClub. This action cannot be undone.
           </p>
         ) : (
           <p>You will lose access to this PodClub. You can rejoin only if invited again.</p>

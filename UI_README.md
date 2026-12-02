@@ -11,7 +11,7 @@ This guide describes the current interface and where to make common UI changes. 
 | Login and registration | [`src/pages/Login.jsx`](./src/pages/Login.jsx), [`src/pages/Register.jsx`](./src/pages/Register.jsx) | Account forms and API feedback |
 | Member studio | [`src/pages/StudioPage.jsx`](./src/pages/StudioPage.jsx) | URL-routed club selection, chat, podcasts, episodes, members, and settings |
 | Club features | [`src/components/studio/`](./src/components/studio/) | Club chat, settings, invitations, member actions, podcast and episode management |
-| Admin dashboard | [`src/pages/AdminDashboard.jsx`](./src/pages/AdminDashboard.jsx) | Community counts, members, reports, and PodClubs |
+| Admin dashboard | [`src/pages/AdminDashboard.jsx`](./src/pages/AdminDashboard.jsx) | Community counts and permission-gated user, report, and PodClub management |
 | Invitation | [`src/pages/Invite.jsx`](./src/pages/Invite.jsx) | Public invitation preview and authenticated acceptance |
 | Shared navigation/footer | [`src/components/layout/`](./src/components/layout/) | Site-wide navigation and footer |
 | Persistent player | [`src/components/player/`](./src/components/player/) | Playback state and floating player controls |
@@ -29,7 +29,7 @@ This guide describes the current interface and where to make common UI changes. 
 - Club settings support name, description, privacy, cover upload, typed deletion, and leaving a club when permitted.
 - The legacy [`src/pages/UserDashboard.jsx`](./src/pages/UserDashboard.jsx) remains in the source but is not the active `/app` route.
 - Invitation links preview without authentication; accepting an invitation requires sign-in.
-- The admin dashboard loads FastAPI statistics, users, pending reports, and PodClubs, and uses backend user-ban and report-review actions.
+- The admin console loads FastAPI statistics and provides paginated user search, user creation/account updates/suspension, report status review/deletion, and PodClub creation/editing/deletion. Each action is permission-gated.
 - Forms and controls include labels, status/error messages, and responsive layouts.
 
 ## Where to make updates
@@ -59,13 +59,20 @@ Edit the screen in `src/pages/`. Shared navigation and footer changes belong in 
 - Message rendering, editing, reporting, and the composer are in [`MessageItem.jsx`](./src/components/studio/MessageItem.jsx), [`MessageEditForm.jsx`](./src/components/studio/MessageEditForm.jsx), [`ReportMessageModal.jsx`](./src/components/studio/ReportMessageModal.jsx), and [`MessageComposer.jsx`](./src/components/studio/MessageComposer.jsx). API calls remain in [`messages.js`](./src/api/messages.js), [`reports.js`](./src/api/reports.js), and [`uploads.js`](./src/api/uploads.js).
 - Backend constraints: message deletion is disabled because `DELETE /messages/{uid}` returns no tombstone and the message response redacts the original content after deletion. The polling endpoint only returns IDs after its cursor, so edits and deletions to older messages do not appear in other browsers. A removed member currently receives the backend's generic 403 permission message, not “You are no longer in this club.” Do not fabricate responses or add client-side workarounds for these gaps.
 
+### Change admin management
+
+- The admin overview and resource tabs are in [`AdminDashboard.jsx`](./src/pages/AdminDashboard.jsx); user management is split across [`AdminUsersTab.jsx`](./src/components/admin/AdminUsersTab.jsx) and [`AdminUserFormModal.jsx`](./src/components/admin/AdminUserFormModal.jsx), with the other resource panels in [`src/components/admin/`](./src/components/admin/).
+- User suspension and restoration use the backend ban endpoints; user editing supports only its `is_active` and `role_id` fields. The backend has no active user-delete endpoint, so the console does not offer account deletion.
+- The backend grants `user.create`/`user.update` to admins but does not grant them `roles.view_all`. Because creating an account without a role would leave it without role permissions, account creation and role assignment are only offered when the authenticated account can list platform roles (currently super admins).
+- Admin route access uses `users.view_all`, the same permission required by `GET /admin/stats`; the backend does not define an `admin.stats` permission.
+
 ### Add or update backend-driven UI
 
 For new FastAPI-backed UI, use the shared client and resource modules in `src/api/` rather than duplicating request setup. Endpoints return a response envelope; list and detail content is in `response.data`. Failed requests display the backend's `message` field in the page; validation details are shown when available. Keep visible loading and error states consistent with the existing screens.
 
 Use the shared client and API modules for all backend requests. Upload media through the signed-upload service; do not send a file URL directly to podcast or episode create/update endpoints unless it was returned by the upload flow. The active `/app` route uses `StudioPage`; update it and its feature components rather than the retained legacy `UserDashboard.jsx`.
 
-Current backend constraints: signed `club_cover` uploads require `club.update`, so moderators who can manage podcasts cannot upload podcast covers. Deleting a podcast cascades to its episodes, but the backend does not currently remove those episodes' audio objects from storage. Keep these limitations visible; do not add client-side cleanup workarounds.
+Current backend constraints: signed `club_cover` uploads require `club.update`, so moderators who can manage podcasts cannot upload podcast covers. Deleting a podcast cascades to its episodes, but the backend does not currently remove those episodes' audio objects from storage. Deleting a PodClub removes its memberships, invites, bans, and messages, but retains podcasts, episodes, and reports with their PodClub association cleared. User deletion is not implemented, and only accounts with `roles.view_all` can retrieve role choices for safe account creation and role assignment. Keep these limitations visible; do not add client-side cleanup workarounds.
 
 ## Suggested update workflow
 

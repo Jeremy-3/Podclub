@@ -4,8 +4,16 @@ export function listUsers(query = {}) {
   return apiRequest("/users", { query });
 }
 
+export function createUser(user) {
+  return apiRequest("/users", { method: "POST", body: user });
+}
+
 export function getUser(uid) {
   return apiRequest(`/users/${uid}`);
+}
+
+export function updateUser(uid, changes) {
+  return apiRequest(`/users/${uid}`, { method: "PUT", body: changes });
 }
 
 export function getUserProfile(uid) {
