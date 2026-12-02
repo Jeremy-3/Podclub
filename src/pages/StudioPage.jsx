@@ -10,6 +10,8 @@ import NotFound from "./NotFound";
 
 const ClubRoute = lazy(() => import("../components/studio/ClubRoute"));
 const ClubSettings = lazy(() => import("../components/studio/ClubSettings"));
+const PodcastsTab = lazy(() => import("../components/studio/PodcastsTab"));
+const EpisodesTab = lazy(() => import("../components/studio/EpisodesTab"));
 const MembersTab = lazy(() => import("../components/studio/MembersTab"));
 
 function StudioHome() {
@@ -76,15 +78,8 @@ export default function StudioPage() {
                         />
                       }
                     />
-                    <Route
-                      path="podcasts"
-                      element={
-                        <PhasePlaceholder
-                          title="Podcasts and episodes are next."
-                          description="The podcast library and media uploads are being added in the podcast phase."
-                        />
-                      }
-                    />
+                    <Route path="podcasts" element={<PodcastsTab />} />
+                    <Route path="episodes" element={<EpisodesTab />} />
                     <Route path="members" element={<MembersTab />} />
                     <Route path="settings" element={<ClubSettings />} />
                     <Route path="*" element={<NotFound />} />

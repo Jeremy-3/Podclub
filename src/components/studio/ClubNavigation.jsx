@@ -3,6 +3,7 @@ import { NavLink } from "react-router-dom";
 const tabs = [
   ["chat", "Chat"],
   ["podcasts", "Podcasts"],
+  ["episodes", "Episodes"],
   ["members", "Members"],
   ["settings", "Settings"],
 ];

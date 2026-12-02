@@ -8,6 +8,7 @@ import ConfirmDialog from "../common/ConfirmDialog";
 import Input from "../common/Input";
 import Textarea from "../common/Textarea";
 import InvitePanel from "./InvitePanel";
+import ClubCoverField from "./ClubCoverField";
 import { useAuth } from "../../hooks/useAuth";
 import { useClubAccess } from "../../hooks/useClubAccess";
 import { useClubContext, useStudioContext } from "../../hooks/useStudioContext";
@@ -24,6 +25,7 @@ export default function ClubSettings() {
     name: club.name,
     description: club.description || "",
     isPrivate: Boolean(club.is_private),
+    coverUrl: club.cover_url || "",
   });
   const [busy, setBusy] = useState("");
   const [formError, setFormError] = useState("");
@@ -36,8 +38,9 @@ export default function ClubSettings() {
       name: club.name,
       description: club.description || "",
       isPrivate: Boolean(club.is_private),
+      coverUrl: club.cover_url || "",
     });
-  }, [club.uid, club.name, club.description, club.is_private]);
+  }, [club.uid, club.name, club.description, club.is_private, club.cover_url]);
 
   useEffect(() => {
     let active = true;
@@ -69,6 +72,7 @@ export default function ClubSettings() {
         name: form.name.trim(),
         description: form.description.trim() || null,
         is_private: form.isPrivate,
+        cover_url: form.coverUrl || null,
       });
       upsertClub(response.data ?? response);
       toast("PodClub settings saved.");
@@ -145,15 +149,23 @@ export default function ClubSettings() {
               </span>
             </span>
           </label>
-          <div className="rounded-2xl border border-line p-4">
-            <p className="font-semibold">Cover image</p>
-            <p className="mt-1 text-sm text-ink-soft">
-              Cover uploads will be connected in the media-upload phase.
-            </p>
-            <Button className="mt-3" variant="secondary" disabled>
-              Choose cover image
-            </Button>
-          </div>
+          <ClubCoverField
+            clubId={club.id}
+            coverUrl={form.coverUrl}
+            disabled={busy !== ""}
+            onUploadStart={() => {
+              setFormError("");
+              setBusy("cover");
+            }}
+            onUploadComplete={(coverUrl) => {
+              setForm((current) => ({ ...current, coverUrl }));
+            }}
+            onUploadError={(message) => setFormError(message)}
+            onUploadEnd={() => setBusy("")}
+          />
+          {busy === "cover" && (
+            <p className="text-sm text-ink-soft" role="status">Uploading cover...</p>
+          )}
           <Button type="submit" disabled={busy !== "" || !form.name.trim()}>
             {busy === "save" ? "Saving..." : "Save changes"}
           </Button>
