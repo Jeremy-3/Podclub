@@ -1,11 +1,16 @@
-export default function Textarea({
-  id,
-  label,
-  error,
-  helperText,
-  className = "",
-  ...props
-}) {
+import { forwardRef } from "react";
+
+const Textarea = forwardRef(function Textarea(
+  {
+    id,
+    label,
+    error,
+    helperText,
+    className = "",
+    ...props
+  },
+  ref
+) {
   const hintId = id ? `${id}-hint` : undefined;
   const errorId = id ? `${id}-error` : undefined;
 
@@ -17,6 +22,7 @@ export default function Textarea({
         </label>
       )}
       <textarea
+        ref={ref}
         id={id}
         aria-invalid={Boolean(error)}
         aria-describedby={[helperText && hintId, error && errorId]
@@ -29,4 +35,6 @@ export default function Textarea({
       {error && <p id={errorId} className="mt-2 text-sm text-[#9b3828]">{error}</p>}
     </div>
   );
-}
+});
+
+export default Textarea;

@@ -13,6 +13,7 @@ const ClubSettings = lazy(() => import("../components/studio/ClubSettings"));
 const PodcastsTab = lazy(() => import("../components/studio/PodcastsTab"));
 const EpisodesTab = lazy(() => import("../components/studio/EpisodesTab"));
 const MembersTab = lazy(() => import("../components/studio/MembersTab"));
+const ChatTab = lazy(() => import("../components/studio/ChatTab"));
 
 function StudioHome() {
   const { clubs, loading, error } = useStudioContext();
@@ -38,16 +39,6 @@ function StudioHome() {
   );
 }
 
-function PhasePlaceholder({ title, description }) {
-  return (
-    <EmptyState
-      title={title}
-      description={description}
-      className="min-h-64 bg-cream"
-    />
-  );
-}
-
 export default function StudioPage() {
   const studio = useClubs();
 
@@ -69,15 +60,7 @@ export default function StudioPage() {
                   <Route index element={<StudioHome />} />
                   <Route path="clubs/:uid" element={<ClubRoute />}>
                     <Route index element={<Navigate to="chat" replace />} />
-                    <Route
-                      path="chat"
-                      element={
-                        <PhasePlaceholder
-                          title="Chat is being upgraded."
-                          description="The live chat, message history and moderation controls are coming in the chat phase."
-                        />
-                      }
-                    />
+                    <Route path="chat" element={<ChatTab />} />
                     <Route path="podcasts" element={<PodcastsTab />} />
                     <Route path="episodes" element={<EpisodesTab />} />
                     <Route path="members" element={<MembersTab />} />

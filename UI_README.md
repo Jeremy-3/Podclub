@@ -9,8 +9,8 @@ This guide describes the current interface and where to make common UI changes. 
 | Home | [`src/pages/Home.jsx`](./src/pages/Home.jsx) | Hero video and links into PodClub |
 | About | [`src/pages/About.jsx`](./src/pages/About.jsx) | Product story and community values |
 | Login and registration | [`src/pages/Login.jsx`](./src/pages/Login.jsx), [`src/pages/Register.jsx`](./src/pages/Register.jsx) | Account forms and API feedback |
-| Member studio | [`src/pages/StudioPage.jsx`](./src/pages/StudioPage.jsx) | URL-routed club selection, podcasts, episodes, members, and settings |
-| Club features | [`src/components/studio/`](./src/components/studio/) | Club settings, invitations, member actions, podcast and episode management |
+| Member studio | [`src/pages/StudioPage.jsx`](./src/pages/StudioPage.jsx) | URL-routed club selection, chat, podcasts, episodes, members, and settings |
+| Club features | [`src/components/studio/`](./src/components/studio/) | Club chat, settings, invitations, member actions, podcast and episode management |
 | Admin dashboard | [`src/pages/AdminDashboard.jsx`](./src/pages/AdminDashboard.jsx) | Community counts, members, reports, and PodClubs |
 | Invitation | [`src/pages/Invite.jsx`](./src/pages/Invite.jsx) | Public invitation preview and authenticated acceptance |
 | Shared navigation/footer | [`src/components/layout/`](./src/components/layout/) | Site-wide navigation and footer |
@@ -22,7 +22,9 @@ This guide describes the current interface and where to make common UI changes. 
 - The member studio uses a scoped charcoal-and-orange theme; its styles are isolated by the `.club-workspace` class.
 - The homepage video is framed and tinted to fit the cinematic charcoal, espresso, and copper palette. Its autoplay respects reduced-motion and data-saving preferences; users can also start or pause it manually.
 - The shared player supports play/pause, previous/next, seeking, and stop. Episodes selected in the studio continue playing across route changes.
-- The active member studio is URL-driven: `/app/clubs/<uid>/podcasts`, `/episodes`, `/members`, and `/settings` keep the selected club on refresh. The chat route is still a placeholder for the chat phase.
+- The active member studio is URL-driven: `/app/clubs/<uid>/chat`, `/podcasts`, `/episodes`, `/members`, and `/settings` keep the selected club and tab on refresh.
+- Club chat loads the latest 50 messages, retrieves older history as you scroll, and checks for new messages every four seconds while the browser tab is visible. It supports replies, own-message edits, image attachments, and reporting.
+- Chat actions use the club permission response; sender ownership is checked against the authenticated user. The composer preserves drafts on send failure and supports Enter to send and Shift+Enter for a new line.
 - Podcast and episode lists, create/edit/delete actions, and cover/audio uploads use the FastAPI API and signed storage URLs. Controls are gated by the club permission response.
 - Club settings support name, description, privacy, cover upload, typed deletion, and leaving a club when permitted.
 - The legacy [`src/pages/UserDashboard.jsx`](./src/pages/UserDashboard.jsx) remains in the source but is not the active `/app` route.
@@ -50,6 +52,12 @@ Edit the screen in `src/pages/`. Shared navigation and footer changes belong in 
 - The provider in [`src/components/player/AudioPlayerProvider.jsx`](./src/components/player/AudioPlayerProvider.jsx) owns the shared audio instance and playback state.
 - The floating controls are in [`src/components/player/PersistentAudioPlayer.jsx`](./src/components/player/PersistentAudioPlayer.jsx); episode play actions are in `EpisodeCard.jsx`.
 - Keep player state above the routes in `src/App.jsx` so playback continues when a page unmounts during navigation.
+
+### Change club chat
+
+- The routed chat screen and scroll behavior are in [`src/components/studio/ChatTab.jsx`](./src/components/studio/ChatTab.jsx); API loading, polling, pagination, optimistic sends, and edits are in [`src/hooks/useClubChat.js`](./src/hooks/useClubChat.js).
+- Message rendering, editing, reporting, and the composer are in [`MessageItem.jsx`](./src/components/studio/MessageItem.jsx), [`MessageEditForm.jsx`](./src/components/studio/MessageEditForm.jsx), [`ReportMessageModal.jsx`](./src/components/studio/ReportMessageModal.jsx), and [`MessageComposer.jsx`](./src/components/studio/MessageComposer.jsx). API calls remain in [`messages.js`](./src/api/messages.js), [`reports.js`](./src/api/reports.js), and [`uploads.js`](./src/api/uploads.js).
+- Backend constraints: message deletion is disabled because `DELETE /messages/{uid}` returns no tombstone and the message response redacts the original content after deletion. The polling endpoint only returns IDs after its cursor, so edits and deletions to older messages do not appear in other browsers. A removed member currently receives the backend's generic 403 permission message, not “You are no longer in this club.” Do not fabricate responses or add client-side workarounds for these gaps.
 
 ### Add or update backend-driven UI
 
