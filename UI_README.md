@@ -48,7 +48,7 @@ Edit the screen in `src/pages/`. Shared navigation and footer changes belong in 
 
 ### Add or update backend-driven UI
 
-For new FastAPI-backed UI, use the shared client and resource modules in `src/api/` rather than duplicating request setup. Endpoints return a response envelope; list and detail content is in `response.data`. Keep visible loading and error states consistent with the existing screens.
+For new FastAPI-backed UI, use the shared client and resource modules in `src/api/` rather than duplicating request setup. Endpoints return a response envelope; list and detail content is in `response.data`. Failed requests display the backend's `message` field in the page; validation details are shown when available. Keep visible loading and error states consistent with the existing screens.
 
 The member and admin dashboards now call the current PodClub API services. Podcast, episode, member-management, and signed-upload services exist but do not yet have corresponding management screens. Keep the bundled homepage sample audio separate from API-managed podcast content unless intentionally replacing that experience.
 

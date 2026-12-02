@@ -1,3 +1,5 @@
+import { getApiErrorMessage } from "./errors";
+
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "/api").replace(
   /\/+$/,
   ""
@@ -36,16 +38,20 @@ export async function apiRequest(
     serializedQuery ? `?${serializedQuery}` : ""
   }`;
   const response = await fetch(endpoint, requestOptions);
-  const contentType = response.headers.get("content-type") || "";
-  const data = contentType.includes("application/json")
-    ? await response.json()
-    : await response.text();
+  const responseText = await response.text();
+  let data = responseText;
+  if (responseText) {
+    try {
+      data = JSON.parse(responseText);
+    } catch {
+      // Keep plain-text responses available for error reporting.
+    }
+  } else {
+    data = null;
+  }
 
   if (!response.ok) {
-    const message = data?.message || data?.detail || data?.msg || data?.errors;
-    const errorMessage =
-      typeof message === "string" ? message : JSON.stringify(message);
-    throw new Error(errorMessage || `Request failed (${response.status})`);
+    throw new Error(getApiErrorMessage(data, response.status));
   }
 
   return data;
