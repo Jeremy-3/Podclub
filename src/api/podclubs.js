@@ -6,8 +6,11 @@ export function listPodClubs({
   mine,
   search,
   sort,
+  ...query
 } = {}) {
-  return apiRequest("/podclubs", { query: { page, limit, mine, search, sort } });
+  return apiRequest("/podclubs", {
+    query: { ...query, page, limit, mine, search, sort },
+  });
 }
 
 export function getPodClub(uid) {

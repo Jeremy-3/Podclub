@@ -1,38 +1,28 @@
 import { useState } from "react";
 import { FaArrowRight, FaEye, FaEyeSlash, FaHeadphones } from "react-icons/fa";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { getCurrentUser, login as loginUser } from "../api/auth";
+import Input from "../components/common/Input";
+import { useAuth } from "../hooks/useAuth";
 
 function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const { login } = useAuth();
 
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");
+    setFieldErrors({});
     setIsSubmitting(true);
 
     try {
-      const { access_token: accessToken } = await loginUser(email.trim(), password);
-      if (!accessToken) throw new Error("The API did not return an access token.");
-      localStorage.setItem("access_token", accessToken);
-
-      let profile;
-      try {
-        profile = await getCurrentUser();
-      } catch (requestError) {
-        localStorage.removeItem("access_token");
-        localStorage.removeItem("user_id");
-        throw requestError;
-      }
-
-      const user = profile.data?.user;
-      if (user?.id) localStorage.setItem("user_id", user.id);
+      const profile = await login(email.trim(), password);
       const requestedPath = searchParams.get("next");
       const safeNextPath =
         requestedPath?.startsWith("/") && !requestedPath.startsWith("//")
@@ -40,13 +30,14 @@ function Login() {
           : null;
       navigate(
         safeNextPath ||
-          (profile.data?.role === "admin" || profile.data?.role === "super_admin"
-            ? "/admindashboard"
-            : "/userdashboard"),
+          (profile.role === "admin" || profile.role === "super_admin"
+            ? "/admin"
+            : "/app"),
         { replace: true }
       );
     } catch (requestError) {
       setError(requestError.message || "We couldn't sign you in. Please try again.");
+      setFieldErrors(requestError.fieldErrors || {});
     } finally {
       setIsSubmitting(false);
     }
@@ -92,21 +83,17 @@ function Login() {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-5">
-          <div>
-            <label htmlFor="email" className="mb-2 block text-sm font-semibold">
-              Email or username
-            </label>
-            <input
-              type="text"
-              id="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              autoComplete="username"
-              required
-              className="field-control"
-              placeholder="you@example.com"
-            />
-          </div>
+          <Input
+            type="text"
+            id="email"
+            label="Email or username"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            autoComplete="username"
+            required
+            error={fieldErrors.username || fieldErrors.email}
+            placeholder="you@example.com"
+          />
 
           <div>
             <div className="mb-2 flex items-center justify-between">
@@ -122,7 +109,9 @@ function Login() {
                 onChange={(event) => setPassword(event.target.value)}
                 autoComplete="current-password"
                 required
-                className="field-control pr-12"
+                aria-invalid={Boolean(fieldErrors.password)}
+                aria-describedby={fieldErrors.password ? "password-error" : undefined}
+                className="field-control min-h-11 pr-12"
                 placeholder="Your password"
               />
               <button
@@ -138,6 +127,11 @@ function Login() {
                 )}
               </button>
             </div>
+            {fieldErrors.password && (
+              <p id="password-error" className="mt-2 text-sm text-[#9b3828]">
+                {fieldErrors.password}
+              </p>
+            )}
           </div>
 
           <button type="submit" disabled={isSubmitting} className="btn-primary w-full">

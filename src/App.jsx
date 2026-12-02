@@ -1,35 +1,60 @@
-import { Route, Routes } from 'react-router-dom';
+import { lazy, Suspense } from "react";
+import { Navigate, Route, Routes } from "react-router-dom";
+import Navbar from "./components/layout/Navbar";
+import Footer from "./components/layout/Footer";
+import PersistentAudioPlayer from "./components/player/PersistentAudioPlayer";
+import { AudioPlayerProvider } from "./components/player/AudioPlayerProvider";
+import { ClubAccessProvider } from "./context/ClubAccessProvider";
+import { useAudioPlayer } from "./components/player/audioPlayerStore";
+import RequirePermission from "./components/common/RequirePermission";
+import Spinner from "./components/common/Spinner";
+import About from "./pages/About";
+import Home from "./pages/Home";
+import Invite from "./pages/Invite";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import Explore from "./pages/Explore";
+import NotFound from "./pages/NotFound";
 
-
-import Home from './pages/Home'
-import Login from './pages/Login';
-import Register from './pages/Register';
-import UserDashboard from './pages/UserDashboard';
-import Navbar from './components/layout/Navbar';
-import Footer from './components/layout/Footer';
-import About from './pages/About';
-import AdminDashboard from './pages/AdminDashboard';
-import Invite from './pages/Invite';
-import PersistentAudioPlayer from './components/player/PersistentAudioPlayer';
-import { AudioPlayerProvider } from './components/player/AudioPlayerProvider';
-import { useAudioPlayer } from './components/player/audioPlayerStore';
+const Studio = lazy(() => import("./pages/StudioPage"));
+const AdminConsole = lazy(() => import("./pages/AdminDashboard"));
 
 function AppLayout() {
   const { currentIndex } = useAudioPlayer();
 
   return (
-    <div className={`flex min-h-screen flex-col bg-paper text-ink ${currentIndex !== null ? 'pb-28 sm:pb-24' : ''}`}>
+    <div className={`flex min-h-screen flex-col bg-paper text-ink ${currentIndex !== null ? "pb-28 sm:pb-24" : ""}`}>
       <Navbar />
       <main className="flex-1">
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/about" element={<About />} />
-          <Route path="/userdashboard" element={<UserDashboard />} />
-          <Route path="/admindashboard" element={<AdminDashboard />} />
-          <Route path="/invite/:token" element={<Invite />} />
-        </Routes>
+        <Suspense fallback={<Spinner label="Loading PodClub…" fullPage />}>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/explore" element={<Explore />} />
+            <Route path="/invite/:token" element={<Invite />} />
+            <Route
+              path="/app/*"
+              element={
+                <RequirePermission>
+                  <Studio />
+                </RequirePermission>
+              }
+            />
+            <Route
+              path="/admin/*"
+              element={
+                <RequirePermission perm="admin.stats">
+                  <AdminConsole />
+                </RequirePermission>
+              }
+            />
+            <Route path="/userdashboard" element={<Navigate to="/app" replace />} />
+            <Route path="/admindashboard" element={<Navigate to="/admin" replace />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </Suspense>
       </main>
       <Footer />
       <PersistentAudioPlayer />
@@ -40,9 +65,11 @@ function AppLayout() {
 function App() {
   return (
     <AudioPlayerProvider>
-      <AppLayout />
+      <ClubAccessProvider>
+        <AppLayout />
+      </ClubAccessProvider>
     </AudioPlayerProvider>
   );
 }
 
-export default App
+export default App;

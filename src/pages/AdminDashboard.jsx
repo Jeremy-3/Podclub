@@ -5,6 +5,7 @@ import {
   FaShieldAlt,
   FaUsers,
 } from "react-icons/fa";
+import { getCurrentUser } from "../api/auth";
 import { getAdminStats } from "../api/admin";
 import { listPodClubs } from "../api/podclubs";
 import { listReports, updateReport } from "../api/reports";
@@ -15,6 +16,7 @@ function AdminDashboard() {
   const [users, setUsers] = useState([]);
   const [reports, setReports] = useState([]);
   const [clubs, setClubs] = useState([]);
+  const [currentUser, setCurrentUser] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [updatingUid, setUpdatingUid] = useState(null);
@@ -30,6 +32,7 @@ function AdminDashboard() {
     const loadDashboard = async () => {
       setLoading(true);
       const results = await Promise.allSettled([
+        getCurrentUser(),
         getAdminStats(),
         listUsers({ page: 1, limit: 100 }),
         listReports({ page: 1, limit: 100, status: "pending" }),
@@ -38,7 +41,18 @@ function AdminDashboard() {
       if (!active) return;
 
       const failures = [];
-      const [statsResult, usersResult, reportsResult, clubsResult] = results;
+      const [
+        currentUserResult,
+        statsResult,
+        usersResult,
+        reportsResult,
+        clubsResult,
+      ] = results;
+      if (currentUserResult.status === "fulfilled") {
+        setCurrentUser(currentUserResult.value.data?.user || null);
+      } else {
+        failures.push(`Current user: ${currentUserResult.reason.message}`);
+      }
       if (statsResult.status === "fulfilled") {
         setStats(statsResult.value.data);
       } else {
@@ -100,6 +114,11 @@ function AdminDashboard() {
       setUpdatingUid(null);
     }
   };
+
+  const canManageUser = (user) =>
+    user.id !== currentUser?.id &&
+    user.role?.name !== "super_admin" &&
+    (user.role?.name !== "admin" || currentUser?.role === "super_admin");
 
   const summaryCards = [
     {
@@ -206,22 +225,28 @@ function AdminDashboard() {
                           </span>
                         </td>
                         <td className="px-5 py-4">
-                          <button
-                            type="button"
-                            onClick={() => setBanStatus(user)}
-                            disabled={updatingUid === user.uid}
-                            className={`rounded-full px-4 py-2 text-xs font-bold transition disabled:opacity-50 ${
-                              user.banned_at
-                                ? "border border-line bg-cream text-olive hover:bg-[#edf0e7]"
-                                : "border border-[#e8b3a5] bg-[#fbe9e3] text-[#8d351f] hover:bg-[#f5ddd4]"
-                            }`}
-                          >
-                            {updatingUid === user.uid
-                              ? "Saving..."
-                              : user.banned_at
-                                ? "Restore access"
-                                : "Suspend"}
-                          </button>
+                          {canManageUser(user) ? (
+                            <button
+                              type="button"
+                              onClick={() => setBanStatus(user)}
+                              disabled={updatingUid === user.uid}
+                              className={`rounded-full px-4 py-2 text-xs font-bold transition disabled:opacity-50 ${
+                                user.banned_at
+                                  ? "border border-line bg-cream text-olive hover:bg-[#edf0e7]"
+                                  : "border border-[#e8b3a5] bg-[#fbe9e3] text-[#8d351f] hover:bg-[#f5ddd4]"
+                              }`}
+                            >
+                              {updatingUid === user.uid
+                                ? "Saving..."
+                                : user.banned_at
+                                  ? "Restore access"
+                                  : "Suspend"}
+                            </button>
+                          ) : (
+                            <span className="text-xs text-ink-soft">
+                              {user.id === currentUser?.id ? "You" : "Protected"}
+                            </span>
+                          )}
                         </td>
                       </tr>
                     ))

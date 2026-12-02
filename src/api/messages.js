@@ -1,8 +1,8 @@
 import { apiRequest } from "./client";
 
-export function listMessages(podclubId, { page = 1, limit = 10 } = {}) {
+export function listMessages(podclubId, query = {}) {
   return apiRequest("/messages", {
-    query: { podclub_id: podclubId, page, limit },
+    query: { ...query, podclub_id: podclubId },
   });
 }
 

@@ -9,21 +9,8 @@ import {
   FaUsers,
 } from "react-icons/fa";
 import { Link } from "react-router-dom";
-import { episodes, formatTime } from "../data/episodes";
-import { useAudioPlayer } from "../components/player/audioPlayerStore";
-import video from "../assets/video.mp4";
 
 function Home() {
-  const {
-    currentIndex,
-    isPlaying,
-    currentTime,
-    duration,
-    error: audioError,
-    playEpisode,
-    togglePlayback,
-    seek,
-  } = useAudioPlayer();
   const videoRef = useRef(null);
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
@@ -38,7 +25,7 @@ function Home() {
     const saveData = navigator.connection?.saveData === true;
 
     if (!reducedMotion && !saveData) {
-      player.src = video;
+      player.src = "/hero.mp4";
       player.load();
       player.play().catch(() => {
         if (active) {
@@ -62,7 +49,7 @@ function Home() {
     setVideoError("");
     if (player.paused) {
       if (!player.hasAttribute("src")) {
-        player.src = video;
+        player.src = "/hero.mp4";
         player.load();
       }
 
@@ -102,7 +89,7 @@ function Home() {
               />
             </Link>
             <a href="#listen" className="btn-secondary">
-              Listen to a sample <FaArrowDown aria-hidden="true" />
+              Discover the clubs <FaArrowDown aria-hidden="true" />
             </a>
           </div>
           <div className="mt-12 flex items-center gap-4 border-t border-line pt-6">
@@ -133,6 +120,7 @@ function Home() {
                 className={`home-video absolute inset-0 h-full w-full object-cover transition-[opacity,transform] duration-700 group-hover:scale-[1.035] ${
                   videoReady ? "opacity-100" : "opacity-0"
                 }`}
+                poster="/hero-poster.jpg"
                 muted
                 loop
                 playsInline
@@ -228,97 +216,19 @@ function Home() {
       </section>
 
       <section id="listen" className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:py-28">
-        <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
-          <div>
-            <p className="eyebrow">A little taste of the good stuff</p>
-            <h2 className="mt-4 max-w-2xl font-display text-4xl font-bold tracking-tight sm:text-5xl">
-              Start with a sample.
-              <span className="text-plum"> Stay for the conversation.</span>
+        <div className="surface-card flex flex-col items-start justify-between gap-7 p-7 sm:p-10 md:flex-row md:items-center">
+          <div className="max-w-2xl">
+            <p className="eyebrow">Find your listening circle</p>
+            <h2 className="mt-4 font-display text-4xl font-bold tracking-tight sm:text-5xl">
+              Start with a conversation.
             </h2>
+            <p className="mt-4 leading-7 text-ink-soft">
+              Explore public PodClubs, find a topic that feels like yours, and join in.
+            </p>
           </div>
-          <p className="max-w-sm text-base leading-7 text-ink-soft">
-            A few short listens to set the mood. The best part is what you
-            discover together.
-          </p>
-        </div>
-
-        {audioError && (
-          <p role="status" className="mt-6 rounded-xl bg-[#fbe6df] px-4 py-3 text-sm text-[#8d351f]">
-            {audioError}
-          </p>
-        )}
-
-        <div className="mt-10 grid gap-5 md:grid-cols-3">
-          {episodes.map((episode, index) => {
-            const active = currentIndex === index;
-            const progress = active && duration ? (currentTime / duration) * 100 : 0;
-            return (
-              <article
-                key={episode.title}
-                className="surface-card group overflow-hidden p-4 transition duration-300 hover:-translate-y-1 hover:border-plum/30 hover:shadow-float"
-              >
-                <div className={`relative flex aspect-[1.35/1] items-end overflow-hidden rounded-2xl bg-gradient-to-br ${episode.tone} p-5`}>
-                  <div className="absolute -right-7 -top-8 h-44 w-44 rounded-full border border-white/30" />
-                  <div className="absolute -right-2 -top-3 h-32 w-32 rounded-full border border-white/30" />
-                  <div className="absolute right-8 top-8 grid h-16 w-16 place-items-center rounded-full bg-ink/90 text-cream shadow-lg transition duration-500 group-hover:rotate-12 group-hover:scale-110">
-                    <FaHeadphones aria-hidden="true" />
-                  </div>
-                  <div className="relative">
-                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/80">
-                      {episode.category}
-                    </p>
-                    <p className="mt-2 max-w-[14rem] font-display text-2xl font-bold leading-tight text-white">
-                      {episode.title}
-                    </p>
-                  </div>
-                </div>
-                <div className="px-2 pb-2 pt-5">
-                  <div className="flex items-center justify-between gap-4">
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold">{episode.host}</p>
-                      <p className="mt-1 text-sm text-ink-soft">PodClub sample</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        active ? togglePlayback() : playEpisode(index)
-                      }
-                      aria-label={`${active && isPlaying ? "Pause" : "Play"} ${episode.title}`}
-                      className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-tangerine text-white shadow-md transition hover:scale-105 hover:bg-tangerine-dark"
-                    >
-                      {active && isPlaying ? (
-                        <FaPause aria-hidden="true" />
-                      ) : (
-                        <FaPlay className="ml-0.5" aria-hidden="true" />
-                      )}
-                    </button>
-                  </div>
-                  <div className="mt-5">
-                    <input
-                      aria-label={`Playback position for ${episode.title}`}
-                      type="range"
-                      min="0"
-                      max={active && duration ? duration : 1}
-                      value={active ? currentTime : 0}
-                      disabled={!active || !duration}
-                      onChange={(event) => seek(Number(event.target.value))}
-                      className="h-1.5 w-full cursor-pointer accent-tangerine"
-                    />
-                    <div className="mt-1 flex justify-between text-[11px] tabular-nums text-ink-soft">
-                      <span>{active ? formatTime(currentTime) : "0:00"}</span>
-                      <span>{active ? formatTime(duration) : "Preview"}</span>
-                    </div>
-                    <div className="mt-3 h-1 overflow-hidden rounded-full bg-line">
-                      <div
-                        className="h-full rounded-full bg-plum transition-[width]"
-                        style={{ width: `${progress}%` }}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
+          <Link to="/explore" className="btn-primary shrink-0">
+            Explore PodClubs <FaArrowRight aria-hidden="true" />
+          </Link>
         </div>
       </section>
 

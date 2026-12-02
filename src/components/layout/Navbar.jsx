@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   FaBars,
   FaHeadphones,
   FaTimes,
 } from "react-icons/fa";
-import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import Can from "../common/Can";
+import { useAuth } from "../../hooks/useAuth";
 
 const publicLinks = [
   { to: "/", label: "Home", end: true },
@@ -13,32 +15,20 @@ const publicLinks = [
 
 function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const location = useLocation();
   const navigate = useNavigate();
-
-  useEffect(() => {
-    const syncLoginState = () => {
-      setIsLoggedIn(Boolean(localStorage.getItem("access_token")));
-    };
-
-    syncLoginState();
-    window.addEventListener("storage", syncLoginState);
-    return () => window.removeEventListener("storage", syncLoginState);
-  }, [location.pathname]);
+  const { user, logout, status } = useAuth();
+  const isLoggedIn = Boolean(user);
 
   const closeMenu = () => setIsMenuOpen(false);
 
   const handleLogout = () => {
-    localStorage.removeItem("access_token");
-    localStorage.removeItem("user_id");
-    setIsLoggedIn(false);
+    logout();
     closeMenu();
     navigate("/");
   };
 
   const linkClass = ({ isActive }) =>
-    `rounded-full px-4 py-2 text-sm font-medium transition ${
+    `inline-flex min-h-11 items-center rounded-full px-4 py-2 text-sm font-medium transition ${
       isActive ? "bg-white text-plum shadow-sm" : "text-ink-soft hover:text-ink"
     }`;
 
@@ -80,12 +70,12 @@ function Navbar() {
           ))}
           {isLoggedIn ? (
             <>
-              <NavLink to="/userdashboard" className={linkClass}>
+              <NavLink to="/app" className={linkClass}>
                 My studio
               </NavLink>
-              <NavLink to="/admindashboard" className={linkClass}>
-                Admin
-              </NavLink>
+              <Can perm="admin.stats">
+                <NavLink to="/admin" className={linkClass}>Admin</NavLink>
+              </Can>
               <button
                 type="button"
                 onClick={handleLogout}
@@ -94,12 +84,12 @@ function Navbar() {
                 Log out
               </button>
             </>
-          ) : (
+          ) : status === "loading" ? null : (
             <>
               <NavLink to="/login" className={linkClass}>
                 Log in
               </NavLink>
-              <Link to="/register" className="btn-primary ml-2 !px-5 !py-2.5 text-sm">
+              <Link to="/register" className="btn-primary ml-2 min-h-11 !px-5 !py-2.5 text-sm">
                 Join the club
               </Link>
             </>
@@ -134,19 +124,17 @@ function Navbar() {
             {isLoggedIn ? (
               <>
                 <NavLink
-                  to="/userdashboard"
+                  to="/app"
                   onClick={closeMenu}
                   className={linkClass}
                 >
                   My studio
                 </NavLink>
-                <NavLink
-                  to="/admindashboard"
-                  onClick={closeMenu}
-                  className={linkClass}
-                >
-                  Admin
-                </NavLink>
+                <Can perm="admin.stats">
+                  <NavLink to="/admin" onClick={closeMenu} className={linkClass}>
+                    Admin
+                  </NavLink>
+                </Can>
                 <button
                   type="button"
                   onClick={handleLogout}
@@ -155,7 +143,7 @@ function Navbar() {
                   Log out
                 </button>
               </>
-            ) : (
+            ) : status === "loading" ? null : (
               <>
                 <NavLink to="/login" onClick={closeMenu} className={linkClass}>
                   Log in
