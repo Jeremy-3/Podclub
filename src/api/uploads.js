@@ -26,6 +26,12 @@ const MIME_TYPES = {
     png: "image/png",
     webp: "image/webp",
   },
+  avatar: {
+    jpg: "image/jpeg",
+    jpeg: "image/jpeg",
+    png: "image/png",
+    webp: "image/webp",
+  },
 };
 
 const MIME_TYPE_ALIASES = {

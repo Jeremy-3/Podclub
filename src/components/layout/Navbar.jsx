@@ -73,6 +73,9 @@ function Navbar() {
               <NavLink to="/app" className={linkClass}>
                 My studio
               </NavLink>
+              <NavLink to="/profile" className={linkClass}>
+                Profile
+              </NavLink>
               <Can perm="users.view_all">
                 <NavLink to="/admin" className={linkClass}>Admin</NavLink>
               </Can>
@@ -129,6 +132,9 @@ function Navbar() {
                   className={linkClass}
                 >
                   My studio
+                </NavLink>
+                <NavLink to="/profile" onClick={closeMenu} className={linkClass}>
+                  Profile
                 </NavLink>
                 <Can perm="users.view_all">
                   <NavLink to="/admin" onClick={closeMenu} className={linkClass}>

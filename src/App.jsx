@@ -18,6 +18,7 @@ import NotFound from "./pages/NotFound";
 
 const Studio = lazy(() => import("./pages/StudioPage"));
 const AdminConsole = lazy(() => import("./pages/AdminDashboard"));
+const Profile = lazy(() => import("./pages/Profile"));
 
 function AppLayout() {
   const { currentIndex } = useAudioPlayer();
@@ -31,6 +32,14 @@ function AppLayout() {
             <Route path="/" element={<Home />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            <Route
+              path="/profile"
+              element={
+                <RequirePermission>
+                  <Profile />
+                </RequirePermission>
+              }
+            />
             <Route path="/about" element={<About />} />
             <Route path="/explore" element={<Explore />} />
             <Route path="/invite/:token" element={<Invite />} />

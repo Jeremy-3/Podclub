@@ -13,9 +13,9 @@ PodClub is a React web app for finding people to share music, podcasts, and conv
 
 ## Overview
 
-The app includes public pages, account forms, a routed member studio, and an admin dashboard. The homepage features a theme-matched hero video, and the shared podcast player stays available while navigating between routes.
+The app includes public pages, account and profile management, a routed member studio, and an admin dashboard. The homepage features a theme-matched hero video, and the shared podcast player stays available while navigating between routes.
 
-The frontend connects to the PodClub FastAPI backend for authentication, club management, invitations, podcast and episode management, signed media uploads, and admin data. Podcast audio is loaded from the backend rather than bundled sample tracks.
+The frontend connects to the PodClub FastAPI backend for authentication, profile and password management, club management, invitations, podcast and episode management, signed media uploads, and admin data. Podcast audio is loaded from the backend rather than bundled sample tracks.
 
 ## Getting started
 
@@ -43,6 +43,7 @@ The included `vercel.json` rewrites frontend routes to the React app entry point
 | --- | --- |
 | `npm run dev` | Start the Vite development server |
 | `npm run lint` | Run ESLint |
+| `npm test` | Run focused Node.js tests |
 | `npm run build` | Create the production build in `dist/` |
 | `npm run preview` | Preview the production build locally |
 
@@ -64,20 +65,23 @@ Club members with the required permissions can create and manage podcasts and ep
 ## Project structure
 
 ```text
-src/
-├── api/                 # API client and resource services
-├── assets/              # Images and bundled hero media
-├── components/
-│   ├── common/          # Shared UI controls and feedback
-│   ├── layout/          # Shared navigation and footer
-│   ├── player/          # Persistent podcast player
-│   └── studio/          # Club, podcast, episode, and member screens
-├── context/              # Authentication, permissions, and notifications
-├── hooks/                # Shared application hooks
-├── pages/                # Route-level screens
-├── utils/                # Small media and auth utilities
-├── App.jsx              # Routes and shared page layout
-└── main.jsx             # React entry point
+.
+├── src/
+│   ├── api/             # API client and resource services
+│   ├── assets/          # Frontend assets
+│   ├── components/
+│   │   ├── common/      # Shared UI controls and feedback
+│   │   ├── layout/      # Shared navigation and footer
+│   │   ├── player/      # Persistent podcast player
+│   │   ├── profile/     # Account security forms
+│   │   └── studio/      # Club, podcast, episode, and member screens
+│   ├── context/         # Authentication, permissions, and notifications
+│   ├── hooks/           # Shared application hooks
+│   ├── pages/           # Route-level screens
+│   ├── utils/           # Small media and auth utilities
+│   ├── App.jsx          # Routes and shared page layout
+│   └── main.jsx         # React entry point
+└── test/                # Node.js unit tests
 ```
 
 ## Documentation

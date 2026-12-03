@@ -9,6 +9,7 @@ This guide describes the current interface and where to make common UI changes. 
 | Home | [`src/pages/Home.jsx`](./src/pages/Home.jsx) | Hero video and links into PodClub |
 | About | [`src/pages/About.jsx`](./src/pages/About.jsx) | Product story and community values |
 | Login and registration | [`src/pages/Login.jsx`](./src/pages/Login.jsx), [`src/pages/Register.jsx`](./src/pages/Register.jsx) | Account forms and API feedback |
+| Profile | [`src/pages/Profile.jsx`](./src/pages/Profile.jsx) | Update username and avatar; change password |
 | Member studio | [`src/pages/StudioPage.jsx`](./src/pages/StudioPage.jsx) | URL-routed club selection, chat, podcasts, episodes, members, and settings |
 | Club features | [`src/components/studio/`](./src/components/studio/) | Club chat, settings, invitations, member actions, podcast and episode management |
 | Admin dashboard | [`src/pages/AdminDashboard.jsx`](./src/pages/AdminDashboard.jsx) | Community counts and permission-gated user, report, and PodClub management |
@@ -29,6 +30,7 @@ This guide describes the current interface and where to make common UI changes. 
 - Club settings support name, description, privacy, cover upload, typed deletion, and leaving a club when permitted.
 - The legacy [`src/pages/UserDashboard.jsx`](./src/pages/UserDashboard.jsx) remains in the source but is not the active `/app` route.
 - Invitation links preview without authentication; accepting an invitation requires sign-in.
+- Signed-in members can update their username and avatar, and change their password from `/profile`. Password changes store the replacement access token returned by the API.
 - The admin console loads FastAPI statistics and provides paginated user search, user creation/account updates/suspension, report status review/deletion, and PodClub creation/editing/deletion. Each action is permission-gated.
 - Forms and controls include labels, status/error messages, and responsive layouts.
 
@@ -65,6 +67,7 @@ Edit the screen in `src/pages/`. Shared navigation and footer changes belong in 
 - User suspension and restoration use the backend ban endpoints; user editing supports only its `is_active` and `role_id` fields. The backend has no active user-delete endpoint, so the console does not offer account deletion.
 - The backend grants `user.create`/`user.update` to admins but does not grant them `roles.view_all`. Because creating an account without a role would leave it without role permissions, account creation and role assignment are only offered when the authenticated account can list platform roles (currently super admins).
 - Admin route access uses `users.view_all`, the same permission required by `GET /admin/stats`; the backend does not define an `admin.stats` permission.
+- Profile editing is limited to the backend's `username` and `avatar_url` fields; email changes are not supported. Avatar images use the signed `avatar` upload flow. The backend does not delete the old storage object when an avatar is cleared.
 
 ### Add or update backend-driven UI
 
@@ -82,6 +85,7 @@ Current backend constraints: signed `club_cover` uploads require `club.update`, 
 4. Run the project checks:
 
    ```bash
+   npm test
    npm run lint
    npm run build
    ```

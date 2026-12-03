@@ -7,6 +7,8 @@ import {
 } from "react";
 import { getCurrentUser, login as loginRequest } from "../api/auth";
 import { setUnauthorizedHandler } from "../api/client";
+import { changeMyPassword, updateMyProfile } from "../api/users";
+import { requireAccessToken } from "../utils/authToken";
 import { getJwtExpiration } from "../utils/jwt";
 import { AuthContext } from "./authContext";
 
@@ -71,11 +73,7 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(async (username, password) => {
     const result = await loginRequest(username, password);
-    const accessToken = result?.access_token ?? result?.data?.access_token;
-    if (!accessToken) {
-      throw new Error("The API did not return an access token.");
-    }
-
+    const accessToken = requireAccessToken(result);
     localStorage.setItem("access_token", accessToken);
     localStorage.removeItem("user_id");
     localStorage.removeItem("token");
@@ -89,6 +87,29 @@ export function AuthProvider({ children }) {
       throw requestError;
     }
   }, [logout, refresh]);
+
+  const updateProfile = useCallback(async (changes) => {
+    const response = await updateMyProfile(changes);
+    if (response?.success === false) {
+      throw new Error(response.message || "Could not update your profile.");
+    }
+    if (!response?.data || typeof response.data !== "object") {
+      throw new Error("The API did not return the updated profile.");
+    }
+    setUser((current) => current ? { ...current, ...response.data } : current);
+    return response.data;
+  }, []);
+
+  const changePassword = useCallback(async (changes) => {
+    const response = await changeMyPassword(changes);
+    if (response?.success === false) {
+      throw new Error(response.message || "Could not change your password.");
+    }
+    const accessToken = requireAccessToken(response);
+    localStorage.setItem("access_token", accessToken);
+    setToken(accessToken);
+    return refresh();
+  }, [refresh]);
 
   useEffect(() => {
     localStorage.removeItem("user_id");
@@ -133,8 +154,30 @@ export function AuthProvider({ children }) {
   }, [logout, token]);
 
   const value = useMemo(
-    () => ({ user, role, permissions, status, error, login, logout, refresh }),
-    [user, role, permissions, status, error, login, logout, refresh]
+    () => ({
+      user,
+      role,
+      permissions,
+      status,
+      error,
+      login,
+      logout,
+      refresh,
+      updateProfile,
+      changePassword,
+    }),
+    [
+      user,
+      role,
+      permissions,
+      status,
+      error,
+      login,
+      logout,
+      refresh,
+      updateProfile,
+      changePassword,
+    ]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
