@@ -13,9 +13,20 @@ export function acceptInvite(token) {
   });
 }
 
-export function listInvites(podclubId, { page = 1, limit = 10 } = {}) {
+export function listInvites(podclubIdOrQuery, query = {}) {
+  const filters =
+    podclubIdOrQuery && typeof podclubIdOrQuery === "object"
+      ? podclubIdOrQuery
+      : query;
+  const podclubId =
+    typeof podclubIdOrQuery === "object"
+      ? filters.podclub_id ?? filters.podclubId
+      : podclubIdOrQuery ?? filters.podclub_id ?? filters.podclubId;
+  const params = { ...filters };
+  delete params.podclub_id;
+  delete params.podclubId;
   return apiRequest("/invites", {
-    query: { podclub_id: podclubId, page, limit },
+    query: { ...params, podclub_id: podclubId },
   });
 }
 

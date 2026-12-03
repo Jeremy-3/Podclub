@@ -1,17 +1,12 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
-import { episodes } from "../../data/episodes";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AudioPlayerContext } from "./audioPlayerStore";
 
-// React supplies children as part of the provider's element props.
-// eslint-disable-next-line react/prop-types
 export function AudioPlayerProvider({ children }) {
   const audioRef = useRef(null);
   const currentIndexRef = useRef(null);
+  const queueRef = useRef([]);
+  const currentEpisodeRef = useRef(null);
+  const [queue, setQueue] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -62,23 +57,47 @@ export function AudioPlayerProvider({ children }) {
     };
   }, []);
 
-  const playEpisode = useCallback(async (index) => {
+  const playEpisode = useCallback(async (episode, episodeQueue = [episode]) => {
     const player = audioRef.current;
-    const episode = episodes[index];
     if (!player || !episode) return;
 
-    setError("");
-    if (currentIndexRef.current !== index) {
+    const nextQueue = Array.isArray(episodeQueue) && episodeQueue.length
+      ? [...episodeQueue]
+      : [episode];
+    let selectedIndex = nextQueue.findIndex((item) =>
+      episode.uid && item.uid ? item.uid === episode.uid : item === episode
+    );
+    if (selectedIndex < 0) {
+      nextQueue.push(episode);
+      selectedIndex = nextQueue.length - 1;
+    }
+
+    const audioUrl = episode.audio_url || episode.audio;
+    if (!audioUrl) {
       player.pause();
       setIsPlaying(false);
-      player.src = episode.audio;
+      setError("This episode does not have an audio file.");
+      return;
+    }
+
+    setError("");
+    queueRef.current = nextQueue;
+    setQueue(nextQueue);
+    const previousEpisode = currentEpisodeRef.current;
+    const sameEpisode = episode.uid && previousEpisode?.uid
+      ? episode.uid === previousEpisode.uid
+      : episode === previousEpisode;
+    if (!sameEpisode) {
+      player.pause();
+      player.src = audioUrl;
       player.load();
       player.currentTime = 0;
-      currentIndexRef.current = index;
-      setCurrentIndex(index);
       setCurrentTime(0);
       setDuration(0);
     }
+    currentEpisodeRef.current = episode;
+    currentIndexRef.current = selectedIndex;
+    setCurrentIndex(selectedIndex);
 
     try {
       await player.play();
@@ -105,16 +124,13 @@ export function AudioPlayerProvider({ children }) {
     }
   }, []);
 
-  const skipEpisode = useCallback(
-    (direction) => {
-      if (currentIndexRef.current === null) return;
-      const nextIndex =
-        (currentIndexRef.current + direction + episodes.length) %
-        episodes.length;
-      playEpisode(nextIndex);
-    },
-    [playEpisode],
-  );
+  const skipEpisode = useCallback((direction) => {
+    const currentQueue = queueRef.current;
+    if (currentIndexRef.current === null || currentQueue.length < 2) return;
+    const nextIndex =
+      (currentIndexRef.current + direction + currentQueue.length) % currentQueue.length;
+    playEpisode(currentQueue[nextIndex], currentQueue);
+  }, [playEpisode]);
 
   const seek = useCallback((time) => {
     const player = audioRef.current;
@@ -131,6 +147,9 @@ export function AudioPlayerProvider({ children }) {
       player.load();
     }
     currentIndexRef.current = null;
+    currentEpisodeRef.current = null;
+    queueRef.current = [];
+    setQueue([]);
     setCurrentIndex(null);
     setIsPlaying(false);
     setCurrentTime(0);
@@ -142,6 +161,7 @@ export function AudioPlayerProvider({ children }) {
     <AudioPlayerContext.Provider
       value={{
         currentIndex,
+        currentEpisode: currentIndex === null ? null : queue[currentIndex],
         isPlaying,
         currentTime,
         duration,

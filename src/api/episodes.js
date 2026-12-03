@@ -1,21 +1,17 @@
 import { apiRequest } from "./client";
 
 export function listEpisodes({
-  page = 1,
-  limit = 10,
   podclubId,
+  podclub_id,
   podcastId,
-  search,
-  sort,
+  podcast_id,
+  ...query
 } = {}) {
   return apiRequest("/episodes", {
     query: {
-      page,
-      limit,
-      podclub_id: podclubId,
-      podcast_id: podcastId,
-      search,
-      sort,
+      ...query,
+      podclub_id: podclubId ?? podclub_id,
+      podcast_id: podcastId ?? podcast_id,
     },
   });
 }

@@ -2,12 +2,14 @@ import { useState } from "react";
 import { FaArrowRight, FaHeadphones } from "react-icons/fa";
 import { Link, useSearchParams } from "react-router-dom";
 import { register as registerUser } from "../api/auth";
+import Input from "../components/common/Input";
 
 function Register() {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
   const [successMessage, setSuccessMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [searchParams] = useSearchParams();
@@ -17,6 +19,7 @@ function Register() {
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");
+    setFieldErrors({});
     setSuccessMessage("");
     setIsSubmitting(true);
 
@@ -32,6 +35,7 @@ function Register() {
       setPassword("");
     } catch (requestError) {
       setError(requestError.message || "We couldn't create your account.");
+      setFieldErrors(requestError.fieldErrors || {});
     } finally {
       setIsSubmitting(false);
     }
@@ -92,58 +96,42 @@ function Register() {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-5">
-          <div>
-            <label htmlFor="username" className="mb-2 block text-sm font-semibold">
-              Your name
-            </label>
-            <input
-              type="text"
-              id="username"
-              value={username}
-              onChange={(event) => setUsername(event.target.value)}
-              autoComplete="username"
-              minLength={3}
-              maxLength={50}
-              required
-              className="field-control"
-              placeholder="How should we call you?"
-            />
-          </div>
-          <div>
-            <label htmlFor="register-email" className="mb-2 block text-sm font-semibold">
-              Email address
-            </label>
-            <input
-              type="email"
-              id="register-email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              autoComplete="email"
-              required
-              className="field-control"
-              placeholder="you@example.com"
-            />
-          </div>
-          <div>
-            <label htmlFor="register-password" className="mb-2 block text-sm font-semibold">
-              Password
-            </label>
-            <input
-              type="password"
-              id="register-password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              autoComplete="new-password"
-              minLength={8}
-              required
-              className="field-control"
-              placeholder="At least 8 characters"
-            />
-            <p className="mt-2 text-xs leading-5 text-ink-soft">
-              Use at least 8 characters, including an uppercase letter, a
-              lowercase letter, a number, and a special character.
-            </p>
-          </div>
+          <Input
+            id="username"
+            label="Your name"
+            value={username}
+            onChange={(event) => setUsername(event.target.value)}
+            autoComplete="username"
+            minLength={3}
+            maxLength={50}
+            required
+            error={fieldErrors.username || fieldErrors.name}
+            placeholder="How should we call you?"
+          />
+          <Input
+            type="email"
+            id="register-email"
+            label="Email address"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            autoComplete="email"
+            required
+            error={fieldErrors.email}
+            placeholder="you@example.com"
+          />
+          <Input
+            type="password"
+            id="register-password"
+            label="Password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            autoComplete="new-password"
+            minLength={8}
+            required
+            error={fieldErrors.password}
+            helperText="Use at least 8 characters, including an uppercase letter, a lowercase letter, a number, and a special character."
+            placeholder="At least 8 characters"
+          />
           <button type="submit" disabled={isSubmitting} className="btn-primary w-full">
             {isSubmitting ? "Creating your account..." : "Create account"}
             {!isSubmitting && <FaArrowRight aria-hidden="true" />}

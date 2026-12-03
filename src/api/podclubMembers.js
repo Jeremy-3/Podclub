@@ -1,8 +1,8 @@
 import { apiRequest } from "./client";
 
-export function listPodClubMembers(podclubId, { page = 1, limit = 10 } = {}) {
+export function listPodClubMembers(podclubId, query = {}) {
   return apiRequest("/podclub-members", {
-    query: { podclub_id: podclubId, page, limit },
+    query: { ...query, podclub_id: podclubId },
   });
 }
 

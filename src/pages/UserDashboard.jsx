@@ -8,7 +8,6 @@ import {
   FaTrash,
   FaUsers,
 } from "react-icons/fa";
-import { useNavigate } from "react-router-dom";
 import { createInvite } from "../api/invites";
 import {
   createMessage,
@@ -22,6 +21,7 @@ import {
   listPodClubs,
   updatePodClub,
 } from "../api/podclubs";
+import { useAuth } from "../hooks/useAuth";
 
 function UserDashboard() {
   const [clubs, setClubs] = useState([]);
@@ -38,8 +38,8 @@ function UserDashboard() {
   const [inviteLink, setInviteLink] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const navigate = useNavigate();
-  const userId = localStorage.getItem("user_id");
+  const { user } = useAuth();
+  const userId = user?.id;
   const isClubOwner = currentClub?.my_role === "club_owner";
   const canInvite = isClubOwner || currentClub?.my_role === "club_moderator";
 
@@ -51,21 +51,13 @@ function UserDashboard() {
     setNotice("");
   };
 
-  const loadClubs = async () => {
-    const response = await listPodClubs({ mine: true, limit: 100 });
-    setClubs(response.data || []);
-  };
-
   useEffect(() => {
-    if (!localStorage.getItem("access_token")) {
-      navigate("/login");
-      return;
-    }
-
-    loadClubs().catch((requestError) => {
+    listPodClubs({ mine: true, limit: 100 }).then((response) => {
+      setClubs(response.data || []);
+    }).catch((requestError) => {
       setError(requestError.message || "Failed to load your PodClubs.");
     });
-  }, [navigate]);
+  }, []);
 
   useEffect(() => {
     let active = true;

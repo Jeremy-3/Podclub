@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { FaArrowRight, FaHeadphones } from "react-icons/fa";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { acceptInvite, previewInvite } from "../api/invites";
+import { useAuth } from "../hooks/useAuth";
 
 function Invite() {
   const { token } = useParams();
@@ -11,7 +12,8 @@ function Invite() {
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isAccepting, setIsAccepting] = useState(false);
-  const isLoggedIn = Boolean(localStorage.getItem("access_token"));
+  const { user, status: authStatus } = useAuth();
+  const isLoggedIn = Boolean(user);
   const returnPath = `/invite/${encodeURIComponent(token || "")}`;
 
   useEffect(() => {
@@ -45,7 +47,7 @@ function Invite() {
     setIsAccepting(true);
     try {
       await acceptInvite(token);
-      navigate("/userdashboard", { replace: true });
+      navigate("/app", { replace: true });
     } catch (requestError) {
       setError(requestError.message || "The invitation could not be accepted.");
     } finally {
@@ -77,7 +79,9 @@ function Invite() {
                 Invitation expires {new Date(expiresAt).toLocaleString()}.
               </p>
             )}
-            {isLoggedIn ? (
+            {authStatus === "loading" ? (
+              <p role="status" className="mt-7 text-sm text-ink-soft">Checking your sign-in…</p>
+            ) : isLoggedIn ? (
               <button
                 type="button"
                 onClick={handleAccept}
